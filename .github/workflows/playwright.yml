@@ -1,27 +1,63 @@
-name: Playwright Tests
+name: Smoke tests – PR (all environments)
+
 on:
-  push:
-    branches: [ main, master ]
   pull_request:
-    branches: [ main, master ]
+
 jobs:
-  test:
-    timeout-minutes: 60
+  smoke-pr:
     runs-on: ubuntu-latest
+
     steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-node@v4
-      with:
-        node-version: lts/*
-    - name: Install dependencies
-      run: npm ci
-    - name: Install Playwright Browsers
-      run: npx playwright install --with-deps
-    - name: Run Playwright tests
-      run: npx playwright test
-    - uses: actions/upload-artifact@v4
-      if: ${{ !cancelled() }}
-      with:
-        name: playwright-report
-        path: playwright-report/
-        retention-days: 30
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java (for Allure)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+
+      - name: Run smoke tests (all envs, chromium)
+        run: npm run test:smoke:all
+
+      - name: Generate Allure report
+        if: always()
+        run: npm run allure:generate
+
+      - name: Add local helper scripts
+        if: always()
+        run: |
+          mkdir -p allure-report
+
+          cat << 'EOF' > allure-report/windows-allure.bat
+          @echo off
+          cd /d "%~dp0"
+          npx --yes http-server . -p 8080 -o
+          pause
+          EOF
+
+          cat << 'EOF' > allure-report/ubuntu-allure.sh
+          #!/usr/bin/env bash
+          DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+          npx --yes http-server "$DIR" -p 8080 -o
+          EOF
+
+          chmod +x allure-report/ubuntu-allure.sh
+
+      - name: Upload Allure report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report-pr
+          path: allure-report
