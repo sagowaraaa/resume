@@ -3,6 +3,15 @@ name: Smoke tests – all environments
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
 jobs:
   smoke-all:
     runs-on: ubuntu-latest
@@ -35,9 +44,20 @@ jobs:
         if: always()
         run: npm run allure:generate
 
-      - name: Upload Allure report
+      - name: Upload Allure report as Pages artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-pages-artifact@v3
         with:
-          name: allure-report-all
           path: allure-report
+
+  deploy-allure:
+    needs: smoke-all
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy Allure report to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -3,6 +3,15 @@ name: Smoke tests – demo
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
 jobs:
   smoke-demo:
     runs-on: ubuntu-latest
@@ -28,16 +37,27 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps
 
-      - name: Run smoke tests (demo, chromium)
+      - name: Run smoke tests (demo only)
         run: npm run test:smoke:demo
 
       - name: Generate Allure report
         if: always()
         run: npm run allure:generate
 
-      - name: Upload Allure report
+      - name: Upload Allure report as Pages artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-pages-artifact@v3
         with:
-          name: allure-report-demo
           path: allure-report
+
+  deploy-allure-demo:
+    needs: smoke-demo
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy Allure report to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
