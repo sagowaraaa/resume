@@ -1,14 +1,13 @@
 import { test, expect, Page } from '@playwright/test';
 import { URL, DEMO, TIMEOUT, TEST_IDS } from '../constants';
 
-// Открываем страницу демо-логина без каких-либо проверок
+// openDemoPage
 async function openDemoLoginPage(page: Page) {
   return page.goto(URL.DEMO_LOGIN_URL, {
     waitUntil: 'domcontentloaded',
   });
 }
 
-// Логинимся в демо, используя пароль из DEMO.PASSWORD
 async function loginToDemo(page: Page) {
   const passwordInput = page.locator('#password');
 
@@ -22,31 +21,28 @@ async function loginToDemo(page: Page) {
 
   const submitButton = page.locator('button[type="submit"]');
 
-  // Ждём, пока после клика страница догрузится (без ожидания конкретного URL)
   await Promise.all([
     page.waitForLoadState('networkidle'),
     submitButton.click(),
   ]);
 }
 
-// Включаем параллельный запуск тестов в этом файле
 test.describe.configure({ mode: 'parallel' });
 
 test.describe('Smoke: demo environment', () => {
   test('demo login page is available', async ({ page }) => {
     const response = await openDemoLoginPage(page);
 
-    // Небольшая задержка для стабильности отрисовки
+    // Без таймаута тесты могут быть нестабильными даже если загружен DOM
     await page.waitForTimeout(TIMEOUT);
 
-    // Страница логина должна корректно отвечать (2xx)
+    // Ждём 200
     expect(response, `No HTTP response for ${URL.DEMO_LOGIN_URL}`).not.toBeNull();
     expect(
       response!.ok(),
       `Request to ${URL.DEMO_LOGIN_URL} failed with status ${response!.status()}`
     ).toBeTruthy();
 
-    // Поле пароля должно быть видно пользователю
     const passwordInput = page.locator('#password');
     await expect(passwordInput).toBeVisible();
   });
@@ -58,7 +54,6 @@ test.describe('Smoke: demo environment', () => {
     await loginToDemo(page);
     await page.waitForTimeout(TIMEOUT);
 
-    // Достаточно быть на домене demo.otdo.net, путь может отличаться
     const currentUrl = page.url();
     expect(
       currentUrl.startsWith('https://demo.otdo.net'),
@@ -73,7 +68,7 @@ test.describe('Smoke: demo environment', () => {
     await loginToDemo(page);
     await page.waitForTimeout(TIMEOUT);
 
-    // primary-service-tabs может быть несколько — работаем с коллекцией
+
     const primaryServiceTabs = page.locator(
       `[data-test-id="${TEST_IDS.PRIMARY_SERVICE_TABS}"]`
     );
@@ -125,7 +120,7 @@ test.describe('Smoke: demo environment', () => {
       waitUntil: 'domcontentloaded',
     });
 
-    // После reload страница на demo-домене должна корректно отвечать
+    // После reload страница на demo должна корректно отвечать
     expect(reloadResponse, 'No HTTP response on reload').not.toBeNull();
     expect(
       reloadResponse!.url().startsWith('https://demo.otdo.net'),
