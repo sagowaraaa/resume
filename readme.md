@@ -6,7 +6,7 @@
 
 ## 1. Установка Playwright (Windows)
 
-1. Установить Node.js 20+ и Git.
+1. Установить Node.js 20+ и Git, не забыть подвязать SSH
 2. Клонировать репозиторий:
 
         git clone git@github.com:otdo-project/otdo-web-e2e.git
