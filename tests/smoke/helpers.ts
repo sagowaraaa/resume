@@ -2,24 +2,46 @@ import { expect, Page } from "@playwright/test";
 import { URL, DEMO, TEST_IDS } from "./constants";
 
 export async function openDemoLoginPage(page: Page) {
-  return page.goto(URL.DEMO_LOGIN_URL, {
+  await page.goto(URL.DEMO_LOGIN_URL, {
     waitUntil: "domcontentloaded",
   });
+
+  await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
+
+  const passwordInput = page.locator("#password");
+
+  await expect(passwordInput).toBeVisible({ timeout: 10000 });
+  await expect(passwordInput).toBeEditable();
 }
 
 export async function loginToDemo(page: Page) {
   const passwordInput = page.locator("#password");
 
-  await passwordInput.hover();
-  await passwordInput.click();
+  await expect(passwordInput).toBeVisible({ timeout: 10000 });
+  await expect(passwordInput).toBeEditable();
 
-  for (const char of DEMO.PASSWORD) {
-    await page.keyboard.type(char);
+  await passwordInput.fill("");
+  await passwordInput.fill(DEMO.PASSWORD);
+
+  const submitButton = page.locator('button[type="submit"]').first();
+
+  await expect(submitButton).toBeVisible({ timeout: 10000 });
+  await expect(submitButton).toBeEnabled();
+
+  const urlBefore = page.url();
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await submitButton.click();
+    await page.waitForTimeout(700);
+
+    if (page.url() !== urlBefore) {
+      break;
+    }
+
+    if (attempt === 2) {
+      throw new Error("Demo submit button did not trigger navigation");
+    }
   }
-
-  const submitButton = page.locator('button[type="submit"]');
-
-  await Promise.all([page.waitForLoadState("load"), submitButton.click()]);
 }
 
 export async function openStagingRoot(page: Page) {
@@ -34,7 +56,6 @@ export async function openProductionRoot(page: Page) {
   });
 }
 
-// Общая UI-проверка для демо/стейджа/прода на наличие важных элементов параметров
 export async function assertPrimaryTabsAndControlsVisible(
   page: Page,
   timeoutMs: number
