@@ -3,11 +3,25 @@ name: Smoke tests – demo
 on:
   workflow_dispatch:
 
+env:
+  TEST_NAME: "Smoke – demo"
+
 jobs:
   smoke-demo:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Notify Telegram about start
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          MESSAGE="start test ${TEST_NAME}"
+          curl -sS \
+            --data "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data "text=${MESSAGE}" \
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage"
+
       - name: Checkout repo
         uses: actions/checkout@v4
 
@@ -61,3 +75,26 @@ jobs:
         with:
           name: allure-report-demo
           path: allure-report
+
+      - name: Zip Allure report
+        if: always()
+        run: zip -r allure-report.zip allure-report
+
+      - name: Compute CI status
+        if: always()
+        id: ci_status
+        run: |
+          STATUS=$(node scripts/ci-status.js)
+          echo "status=$STATUS" >> "$GITHUB_OUTPUT"
+
+      - name: Send report to Telegram
+        if: always()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          STATUS: ${{ steps.ci_status.outputs.status }}
+        run: |
+          curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
+            -F chat_id="${TELEGRAM_CHAT_ID}" \
+            -F document="@allure-report.zip" \
+            -F caption="${STATUS}"

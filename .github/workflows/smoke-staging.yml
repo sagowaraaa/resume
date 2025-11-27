@@ -3,11 +3,25 @@ name: Smoke tests – staging
 on:
   workflow_dispatch:
 
+env:
+  TEST_NAME: "Smoke – staging"
+
 jobs:
   smoke-staging:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Notify Telegram about start
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          MESSAGE="start test ${TEST_NAME}"
+          curl -sS \
+            --data "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data "text=${MESSAGE}" \
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage"
+
       - name: Checkout repo
         uses: actions/checkout@v4
 
@@ -61,6 +75,7 @@ jobs:
         with:
           name: allure-report-staging
           path: allure-report
+
       - name: Zip Allure report
         if: always()
         run: zip -r allure-report.zip allure-report
@@ -79,18 +94,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           STATUS: ${{ steps.ci_status.outputs.status }}
         run: |
-          EMOJI="❓"
-          if [ "$STATUS" = "SUCCESS" ]; then
-            EMOJI="✅"
-          elif [ "$STATUS" = "UNSTABLE" ]; then
-            EMOJI="⚠️"
-          elif [ "$STATUS" = "FAILURE" ]; then
-            EMOJI="💥"
-          fi
-
-          CAPTION="${EMOJI} Smoke – staging: ${STATUS}%0ARepo: $GITHUB_REPOSITORY%0ABranch: $GITHUB_REF_NAME%0ARun: $GITHUB_RUN_NUMBER"
-
           curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
             -F chat_id="${TELEGRAM_CHAT_ID}" \
             -F document="@allure-report.zip" \
-            -F caption="${CAPTION}"
+            -F caption="${STATUS}"
