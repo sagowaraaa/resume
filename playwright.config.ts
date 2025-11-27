@@ -10,7 +10,11 @@ export default defineConfig({
 
   workers: process.env.CI ? 1 : undefined,
 
-  reporter: [["list"], ["allure-playwright"]],
+  reporter: [
+    ["list"],
+    ["allure-playwright"],
+    ["junit", { outputFile: "test-results/junit-results.xml" }],
+  ],
 
   use: {
     trace: "on-first-retry",
