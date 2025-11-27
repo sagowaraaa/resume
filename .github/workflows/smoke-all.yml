@@ -3,44 +3,42 @@ name: Smoke tests – all environments
 on:
   workflow_dispatch:
 
-env:
-  TEST_NAME: "Smoke – all environments"
-
 jobs:
   smoke-all:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Notify Telegram about start
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: |
-          MESSAGE="start test ${TEST_NAME}"
-          curl -sS \
-            --data "chat_id=${TELEGRAM_CHAT_ID}" \
-            --data "text=${MESSAGE}" \
-            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage"
-
       - name: Checkout repo
         uses: actions/checkout@v4
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: "20"
 
       - name: Setup Java (for Allure)
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: '17'
+          distribution: "temurin"
+          java-version: "17"
 
       - name: Install dependencies
         run: npm ci
 
       - name: Install Playwright browsers
         run: npx playwright install --with-deps
+
+      # Сообщение в начале: start test [название теста]
+      - name: Notify start in Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          TEXT="Start test: Smoke – all environments%0ARepo: $GITHUB_REPOSITORY%0ABranch: $GITHUB_REF_NAME%0ARun: $GITHUB_RUN_NUMBER"
+
+          curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            -d chat_id="${TELEGRAM_CHAT_ID}" \
+            -d text="${TEXT}"
 
       - name: Run smoke tests (all envs, chromium)
         run: npm run test:smoke:all
@@ -84,3 +82,29 @@ jobs:
         if: always()
         id: ci_status
         run: |
+          STATUS=$(node scripts/ci-status.js)
+          echo "status=$STATUS" >> "$GITHUB_OUTPUT"
+
+      - name: Send report to Telegram
+        if: always()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          STATUS: ${{ steps.ci_status.outputs.status }}
+        run: |
+          EMOJI="❓"
+          if [ "$STATUS" = "SUCCESS" ]; then
+            EMOJI="✅"
+          elif [ "$STATUS" = "UNSTABLE" ]; then
+            EMOJI="⚠️"
+          elif [ "$STATUS" = "FAILURE" ]; then
+            EMOJI="💥"
+          fi
+
+          # здесь только короткий статус, без каши
+          CAPTION="${EMOJI} Smoke – all environments: ${STATUS}"
+
+          curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
+            -F chat_id="${TELEGRAM_CHAT_ID}" \
+            -F document="@allure-report.zip" \
+            -F caption="${CAPTION}"
