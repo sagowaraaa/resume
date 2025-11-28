@@ -1,14 +1,14 @@
-name: Admin tests – staging
+name: Regression – admin staging
 
 on:
   workflow_dispatch:
 
 env:
-  TEST_NAME: "Admin – staging"
+  TEST_NAME: "Regression – admin staging"
   LOG_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
 jobs:
-  admin-staging:
+  regression-admin-staging:
     runs-on: ubuntu-latest
 
     steps:
@@ -32,6 +32,7 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps
 
+      # стартовое сообщение в ТГ
       - name: Notify start in Telegram
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -44,7 +45,7 @@ jobs:
             -d chat_id="${TELEGRAM_CHAT_ID}" \
             -d text="${TEXT}"
 
-      - name: Run admin tests (staging, chromium)
+      - name: Run regression tests (admin staging, chromium)
         run: npx playwright test tests/admin/stagingAdmin.spec.ts --project=chromium
 
       - name: Generate Allure report
@@ -75,7 +76,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: allure-report-admin-staging
+          name: allure-report-regression-admin-staging
           path: allure-report
 
       - name: Zip Allure report
@@ -105,7 +106,6 @@ jobs:
           elif [ "$STATUS" = "FAILURE" ]; then
             EMOJI="💥"
           fi
-
 
           CAPTION="${EMOJI} ${TEST_NAME}: ${STATUS}"
 
