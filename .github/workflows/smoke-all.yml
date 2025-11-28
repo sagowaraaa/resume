@@ -2,6 +2,8 @@ name: Smoke tests – all environments
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "0 */3 * * *"
 
 env:
   TEST_NAME: "Smoke – all environments"
