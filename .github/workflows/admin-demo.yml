@@ -1,0 +1,85 @@
+name: Admin tests – demo       
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 */3 * * *"      
+
+env:
+  TEST_NAME: "Admin – demo"    
+  LOG_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+jobs:
+  admin-demo:                  
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Setup Java (for Allure)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+
+      
+
+      - name: Run admin tests (demo, chromium)
+        run: npx playwright test tests/admin/demoAdmin.spec.ts --project=chromium
+       
+
+      - name: Generate Allure report
+        if: always()
+        run: npm run allure:generate
+
+      - name: Add local helper scripts
+        if: always()
+        run: |
+          mkdir -p allure-report
+          # … сюда просто скопируй тот же блок из admin-staging.yml …
+
+      - name: Upload Allure report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report-admin-demo   
+          path: allure-report
+
+      - name: Zip Allure report
+        if: always()
+        run: zip -r allure-report.zip allure-report
+
+      - name: Compute CI status
+        if: always()
+        id: ci_status
+        run: |
+          STATUS=$(node scripts/ci-status.js)
+          echo "status=$STATUS" >> "$GITHUB_OUTPUT"
+
+      - name: Send report to Telegram
+        if: always()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          STATUS: ${{ steps.ci_status.outputs.status }}
+          TEST_NAME: ${{ env.TEST_NAME }}
+        run: |
+          EMOJI="❓"
+          if [ "$STATUS" = "SUCCESS" ]; then
+            EMOJI="✅"
+          elif [ "$STATUS" = "UNSTABLE" ]; then
+            EMOJI="⚠️"
+          elif [ "$STATUS" = "FAILURE" ]; then
+            EMOJI="💥"
+          fi
+          CAPTION="${EMOJI} ${TEST_NAME}: ${STATUS}"
+          curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
+            -F chat_id="${TELEGRAM_CHAT_ID}" \
+            -F document="@allure-report.zip" \
+            -F caption="${CAPTION}"

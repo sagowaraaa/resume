@@ -1,6 +1,7 @@
 // tests/admin/constants.ts
 
 export const ADMIN_URL = "https://staging.admin.otdo.net/";
+export const DEMO_ADMIN_URL = "https://demo.admin.otdo.net/";
 
 export const ADMIN_CREDENTIALS = {
   LOGIN: "demotrans@demo.com",
