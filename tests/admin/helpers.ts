@@ -10,10 +10,17 @@ import {
   LOGIN_SELECTORS,
   LTL_DISCOUNTS_SELECTORS,
   NOTIFICATION_SELECTORS,
+  DEMO_ADMIN_URL,
 } from "./constants";
 
-export async function openAdminLoginPage(page: Page) {
+export async function openStagingAdminLoginPage(page: Page) {
   return page.goto(ADMIN_URL, {
+    waitUntil: "domcontentloaded",
+  });
+}
+
+export async function openDemoAdminLoginPage(page: Page) {
+  return page.goto(DEMO_ADMIN_URL, {
     waitUntil: "domcontentloaded",
   });
 }

@@ -3,7 +3,7 @@
 import { test, expect } from "@playwright/test";
 import { ADMIN_URL } from "./constants";
 import {
-  openAdminLoginPage,
+  openStagingAdminLoginPage,
   loginAsDemotrans,
   openLtlDiscounts,
   openFtlDiscounts,
@@ -17,9 +17,9 @@ import {
   expectCommissionValue,
 } from "./helpers";
 
-test.describe("Admin: staging", () => {
+test.describe.serial("Admin: staging", () => {
   test.beforeEach(async ({ page }) => {
-    const response = await openAdminLoginPage(page);
+    const response = await openStagingAdminLoginPage(page);
 
     expect(response, `No HTTP response for ${ADMIN_URL}`).not.toBeNull();
     expect(
