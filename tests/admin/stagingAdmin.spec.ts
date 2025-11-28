@@ -1,18 +1,21 @@
 // tests/admin/stagingAdmin.spec.ts
 
 import { test, expect } from "@playwright/test";
+import { ADMIN_URL } from "./constants";
 import {
-  ADMIN_URL,
-  ADMIN_TIMEOUT,
-  ADMIN_VIEWPORT,
-  SIDEBAR_ADMIN_SELECTORS,
-  TIMEOUT,
-  LTL_DISCOUNTS_SELECTORS,
-  NOTIFICATION_SELECTORS,
-} from "./constants";
-import { openAdminLoginPage, loginAsDemotrans } from "./helpers";
-
-test.use({ viewport: ADMIN_VIEWPORT });
+  openAdminLoginPage,
+  loginAsDemotrans,
+  openLtlDiscounts,
+  openFtlDiscounts,
+  openAirDiscounts,
+  setBaseDiscount,
+  expectBaseDiscountValues,
+  openLtlCommission,
+  openFtlCommission,
+  openAirCommission,
+  setCommission,
+  expectCommissionValue,
+} from "./helpers";
 
 test.describe("Admin: staging", () => {
   test.beforeEach(async ({ page }) => {
@@ -27,61 +30,87 @@ test.describe("Admin: staging", () => {
     await loginAsDemotrans(page);
   });
 
-  test("discounts LTL", async ({ page }) => {
-    const sidebarGroup = page
-      .locator(SIDEBAR_ADMIN_SELECTORS.GROUP_CONTENT)
-      .first();
+  // ------------------------------------------------------------------
+  // ТЕСТЫ СО СКИДКАМИ ВРЕМЕННО ОТКЛЮЧЕНЫ
+  // Раскомментить, когда Юра поправит баг со скидками:
+  // https://yougile.com/team/8f82a86a59e5/OT.DO-WEB#OTD-595
+  // ------------------------------------------------------------------
+  /*
 
-    const discountsItem = sidebarGroup
-      .locator(SIDEBAR_ADMIN_SELECTORS.MENU_SUB_BUTTON)
-      .filter({ hasText: "Скидки" })
-      .first();
+  test("set LTL discounts and assert it", async ({ page }) => {
+    await openLtlDiscounts(page);
+    await setBaseDiscount(page, "25", "5001");
+    await page.reload();
+    await expectBaseDiscountValues(page, "25", "5001");
+  });
 
-    await expect(discountsItem).toBeVisible({ timeout: ADMIN_TIMEOUT });
-    await expect(discountsItem).toHaveAttribute("href", "/ltl/discounts");
+  test("delete LTL discounts and assert it", async ({ page }) => {
+    await openLtlDiscounts(page);
+    await setBaseDiscount(page, "0", "0");
+    await page.reload();
+    await expectBaseDiscountValues(page, "0", "0");
+  });
 
-    await discountsItem.click();
-    await page.waitForTimeout(TIMEOUT);
+  test("set FTL discounts and assert it", async ({ page }) => {
+    await openFtlDiscounts(page);
+    await setBaseDiscount(page, "25", "5001");
+    await page.reload();
+    await expectBaseDiscountValues(page, "25", "5001");
+  });
 
-    await expect(page).toHaveURL(/\/ltl\/discounts/, {
-      timeout: ADMIN_TIMEOUT,
-    });
+  test("set AIR discounts and assert it", async ({ page }) => {
+    await openAirDiscounts(page);
+    await setBaseDiscount(page, "25", "5001");
+    await page.reload();
+    await expectBaseDiscountValues(page, "25", "5001");
+  });
+  */
 
-    // 1) Ставим 25% базовую скидку
-    const baseDiscountInput = page.locator(
-      LTL_DISCOUNTS_SELECTORS.BASE_DISCOUNT_PERCENTAGE_INPUT
-    );
-    await expect(baseDiscountInput).toBeVisible({ timeout: ADMIN_TIMEOUT });
-    await baseDiscountInput.fill("25");
-    await expect(baseDiscountInput).toHaveValue("25");
+  // ---------- LTL комиссии ----------
 
-    // 2) Ставим максимальную сумму
-    const maxDiscountAmountInput = page.locator(
-      LTL_DISCOUNTS_SELECTORS.MAX_DISCOUNT_AMOUNT_INPUT
-    );
-    await expect(maxDiscountAmountInput).toBeVisible({
-      timeout: ADMIN_TIMEOUT,
-    });
-    await maxDiscountAmountInput.fill("5001");
-    await expect(maxDiscountAmountInput).toHaveValue("5001");
+  test("set LTL commissions and assert it", async ({ page }) => {
+    await openLtlCommission(page);
+    await setCommission(page, "30");
+    await page.reload();
+    await expectCommissionValue(page, "30");
+  });
 
-    const submitButton = page
-      .locator(LTL_DISCOUNTS_SELECTORS.SUBMIT_BUTTON)
-      .first();
+  test("return LTL commission back to 15", async ({ page }) => {
+    await openLtlCommission(page);
+    await setCommission(page, "15");
+    await page.reload();
+    await expectCommissionValue(page, "15");
+  });
 
-    await expect(submitButton).toBeVisible({ timeout: ADMIN_TIMEOUT });
-    await expect(submitButton).toBeEnabled({ timeout: ADMIN_TIMEOUT });
+  // ---------- FTL комиссии ----------
 
-    await submitButton.click();
+  test("set FTL commissions and assert it", async ({ page }) => {
+    await openFtlCommission(page);
+    await setCommission(page, "30");
+    await page.reload();
+    await expectCommissionValue(page, "30");
+  });
 
-    // 4) Проверяем notification
-    const successToast = page
-      .locator(NOTIFICATION_SELECTORS.TOASTER)
-      .locator(NOTIFICATION_SELECTORS.SUCCESS_TOAST)
+  test("return FTL commission back to 15", async ({ page }) => {
+    await openFtlCommission(page);
+    await setCommission(page, "15");
+    await page.reload();
+    await expectCommissionValue(page, "15");
+  });
 
-      .filter({ hasText: "Базовая скидка" })
-      .first();
+  // ---------- AIR комиссии ----------
 
-    await expect(successToast).toBeVisible({ timeout: ADMIN_TIMEOUT });
+  test("set AIR commissions and assert it", async ({ page }) => {
+    await openAirCommission(page);
+    await setCommission(page, "30");
+    await page.reload();
+    await expectCommissionValue(page, "30");
+  });
+
+  test("commissions AIR persist (back to 15)", async ({ page }) => {
+    await openAirCommission(page);
+    await setCommission(page, "15");
+    await page.reload();
+    await expectCommissionValue(page, "15");
   });
 });

@@ -8,7 +8,7 @@ export const ADMIN_CREDENTIALS = {
 } as const;
 
 export const ADMIN_STABILIZATION_TIMEOUT = 1000;
-export const ADMIN_TIMEOUT = 5000;
+export const ADMIN_TIMEOUT = 3500;
 export const TIMEOUT = 5000;
 
 export const ADMIN_VIEWPORT = {
@@ -28,7 +28,11 @@ export const SIDEBAR_ADMIN_SELECTORS = {
 
 export const LTL_DISCOUNTS_SELECTORS = {
   BASE_DISCOUNT_PERCENTAGE_INPUT: 'input[name="values.discountPercentage"]',
+
   MAX_DISCOUNT_AMOUNT_INPUT: 'input[name="values.maxDiscountAmount"]',
+
+  COMMISSION_PERCENTAGE_INPUT: 'input[name="commissionPercentage"]',
+
   SUBMIT_BUTTON: 'button[type="submit"]',
 } as const;
 
