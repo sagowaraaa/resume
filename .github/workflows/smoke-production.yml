@@ -3,7 +3,6 @@ name: Smoke tests – production
 on:
   workflow_dispatch:
 
-
 env:
   TEST_NAME: "Smoke – production"
   LOG_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
