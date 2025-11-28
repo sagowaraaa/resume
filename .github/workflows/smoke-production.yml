@@ -1,4 +1,4 @@
-name: Smoke tests – production
+name: 4.Smoke tests – production
 
 on:
   workflow_dispatch:

@@ -1,4 +1,4 @@
-name: All tests
+name: 1. All tests
 
 on:
   workflow_dispatch:

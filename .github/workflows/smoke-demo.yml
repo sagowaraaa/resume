@@ -1,4 +1,4 @@
-name: Smoke tests – demo
+name: 3.Smoke tests – demo
 
 on:
   workflow_dispatch:

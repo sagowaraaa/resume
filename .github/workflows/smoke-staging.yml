@@ -1,4 +1,4 @@
-name: Smoke tests – staging
+name: 5.Smoke tests – staging
 
 on:
   workflow_dispatch:

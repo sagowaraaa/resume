@@ -1,4 +1,4 @@
-name: Admin tests - staging regression
+name: 6.Admin tests - staging regression
 
 on:
   workflow_dispatch:

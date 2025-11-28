@@ -1,4 +1,4 @@
-name: Smoke tests – all environments
+name: 2. Smoke tests – all environments
 
 on:
   workflow_dispatch:
