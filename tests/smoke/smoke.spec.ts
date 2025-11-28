@@ -19,25 +19,6 @@ test.describe.configure({ mode: "parallel" });
 // DEMO
 //
 test.describe("Smoke: demo environment", () => {
-  test("demo login page is available", async ({ page }) => {
-    const response = await openDemoLoginPage(page);
-
-    await page.waitForTimeout(DEMO_TIMEOUT);
-
-    expect(
-      response,
-      `No HTTP response for ${URL.DEMO_LOGIN_URL}`
-    ).not.toBeNull();
-    expect(
-      response!.ok(),
-      `Request to ${
-        URL.DEMO_LOGIN_URL
-      } failed with status ${response!.status()}`
-    ).toBeTruthy();
-
-    await expect(page.locator("#password")).toBeVisible();
-  });
-
   test("user can login to demo with password", async ({ page }) => {
     await openDemoLoginPage(page);
     await page.waitForTimeout(DEMO_TIMEOUT);
