@@ -1,9 +1,7 @@
-name: Admin tests - staging regression  
+name: Admin tests - staging regression
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "0 */3 * * *"
 
 env:
   TEST_NAME: "Regression – admin staging"

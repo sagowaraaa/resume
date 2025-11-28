@@ -1,8 +1,6 @@
 name: Admin tests - demo regression
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "0 */3 * * *"
 
 env:
   TEST_NAME: "Regression – admin demo"
