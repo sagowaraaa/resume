@@ -2,7 +2,7 @@ name: 9.LTL routes – production
 
 on:
   workflow_dispatch:
-  # каждые 2 часа с 08:00 до 20:00 по МСК (05–17 UTC)
+
   schedule:
     - cron: "0 5-17/2 * * *"
 
@@ -51,8 +51,6 @@ jobs:
             -d text="${TEXT}"
 
       - name: Run LTL routes tests (production, chromium)
-        env:
-          PLAYWRIGHT_JSON_OUTPUT_FILE: ltl-report.json
         run: npm run test:ltl:production
 
       - name: Generate Allure report
@@ -119,7 +117,7 @@ jobs:
           CAPTION="${EMOJI} ${TEST_NAME}: ${STATUS}"
 
           if [ -n "$SUMMARY" ]; then
-            CAPTION="${CAPTION}\n\n${SUMMARY}"
+            CAPTION="${CAPTION}"$'\n\n'"${SUMMARY}"
           fi
 
           curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \

@@ -2,88 +2,64 @@
 const fs = require('fs');
 const path = require('path');
 
-const REPORT_PATH = path.join(process.cwd(), 'ltl-report.json');
-
-function collectFailedTests(resultJson) {
-  const failed = [];
-  let total = 0;
-
-  function walkSuite(suite, parents) {
-    const pathTitles = suite.title ? [...parents, suite.title] : parents;
-
-    if (suite.specs) {
-      for (const spec of suite.specs) {
-        const fullTitle = [...pathTitles, spec.title]
-          .filter(Boolean)
-          .join(' > ');
-
-        if (spec.tests) {
-          for (const t of spec.tests) {
-            total += 1;
-            if (t.status === 'failed') {
-              failed.push({
-                title: spec.title,
-                fullTitle,
-                file: suite.file,
-              });
-            }
-          }
-        }
-      }
-    }
-
-    if (suite.suites) {
-      for (const child of suite.suites) {
-        walkSuite(child, pathTitles);
-      }
-    }
-  }
-
-  if (resultJson && Array.isArray(resultJson.suites)) {
-    resultJson.suites.forEach((s) => walkSuite(s, []));
-  }
-
-  return { failed, total };
-}
+// Тот же путь, что и в ci-status.js
+const junitPath = path.join(__dirname, '..', 'test-results', 'junit-results.xml');
 
 function main() {
-  if (!fs.existsSync(REPORT_PATH)) {
-    console.log('JSON-репорт ltl-report.json не найден.');
+  if (!fs.existsSync(junitPath)) {
+    
     return;
   }
 
-  let raw;
-  try {
-    raw = fs.readFileSync(REPORT_PATH, 'utf-8');
-  } catch (e) {
-    console.log('Не удалось прочитать ltl-report.json.');
+  const xml = fs.readFileSync(junitPath, 'utf-8');
+
+  const testsMatch = xml.match(/tests="(\d+)"/);
+  const failuresMatch = xml.match(/failures="(\d+)"/);
+
+  if (!testsMatch || !failuresMatch) {
     return;
   }
 
-  let report;
-  try {
-    report = JSON.parse(raw);
-  } catch (e) {
-    console.log('Не удалось распарсить ltl-report.json как JSON.');
-    return;
-  }
-
-  const { failed, total } = collectFailedTests(report);
+  const total = parseInt(testsMatch[1], 10);
+  const failures = parseInt(failuresMatch[1], 10);
 
   if (!total) {
-    console.log('JSON-репорт не содержит тестов.');
     return;
   }
 
-  if (failed.length === 0) {
+  if (failures === 0) {
     console.log(`Все LTL-тесты прошли успешно.\nВсего тестов: ${total}`);
     return;
   }
 
-  const lines = failed.map((t) => `- ${t.fullTitle}`);
-  const header = `Упавших тестов: ${failed.length} из ${total}`;
-  const body = lines.join('\n');
+  // Забираем имена всех testCase, у которых есть <failure>
+  const failedNames = [];
+  const testcaseRegex = /<testcase([^>]*)>([\s\S]*?<\/testcase>)/g;
 
+  let match;
+  while ((match = testcaseRegex.exec(xml)) !== null) {
+    const attrs = match[1];
+    const body = match[2];
+
+    if (!body.includes('<failure')) continue;
+
+    const nameMatch = attrs.match(/name="([^"]+)"/);
+    const classnameMatch = attrs.match(/classname="([^"]+)"/);
+
+    const name = nameMatch ? nameMatch[1] : 'unknown';
+    const classname = classnameMatch ? classnameMatch[1] : '';
+
+    failedNames.push(classname ? `${classname} > ${name}` : name);
+  }
+
+  const header = `Упавших тестов: ${failures} из ${total}`;
+
+  if (!failedNames.length) {
+    console.log(header);
+    return;
+  }
+
+  const body = failedNames.map((n) => `- ${n}`).join('\n');
   console.log(`${header}\n${body}`);
 }
 

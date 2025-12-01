@@ -4,20 +4,27 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "playwright test",
-    "test:smoke:demo": "playwright test tests/smoke/smoke.spec.ts -g \"Smoke: demo environment\" --project=chromium",
-    "test:smoke:staging": "playwright test tests/smoke/smoke.spec.ts -g \"Smoke: staging environment\" --project=chromium",
-    "test:smoke:production": "playwright test tests/smoke/smoke.spec.ts -g \"Smoke: production environment\" --project=chromium",
-    "test:smoke:all": "playwright test tests/smoke/smoke.spec.ts --project=chromium",
-    "allure:generate": "npx allure generate allure-results --clean -o allure-report",
-    "allure:open": "npx allure open allure-report",
-    "test:smoke:demo:report": "npm run test:smoke:demo && npm run allure:generate && npm run allure:open",
-    "test:smoke:staging:report": "npm run test:smoke:staging && npm run allure:generate && npm run allure:open",
-    "test:smoke:production:report": "npm run test:smoke:production && npm run allure:generate && npm run allure:open",
-    "test:smoke:all:report": "npm run test:smoke:all && npm run allure:generate && npm run allure:open",
-    "test:ltl:staging": "playwright test tests/service/regression/routesLTL/routesLTLStagingTests.spec.ts --project=chromium --reporter=line,allure-playwright,json",
-    "test:ltl:production": "playwright test tests/service/regression/routesLTL/routesLTLProductionTests.spec.ts --project=chromium --reporter=line,allure-playwright,json"
-  },
+  "test": "playwright test",
+
+  "test:smoke:demo": "playwright test tests/smoke/smoke.spec.ts -g \"Smoke: demo environment\" --project=chromium",
+  "test:smoke:staging": "playwright test tests/smoke/smoke.spec.ts -g \"Smoke: staging environment\" --project=chromium",
+  "test:smoke:production": "playwright test tests/smoke/smoke.spec.ts -g \"Smoke: production environment\" --project=chromium",
+  "test:smoke:all": "playwright test tests/smoke/smoke.spec.ts --project=chromium",
+
+  "allure:generate": "npx allure generate allure-results --clean -o allure-report",
+  "allure:open": "npx allure open allure-report",
+
+  "test:smoke:demo:report": "npm run test:smoke:demo && npm run allure:generate && npm run allure:open",
+  "test:smoke:staging:report": "npm run test:smoke:staging && npm run allure:generate && npm run allure:open",
+  "test:smoke:production:report": "npm run test:smoke:production && npm run allure:generate && npm run allure:open",
+  "test:smoke:all:report": "npm run test:smoke:all && npm run allure:generate && npm run allure:open",
+
+
+  "test:ltl:staging": "playwright test tests/service/regression/routesLTL/routesLTLStagingTests.spec.ts --project=chromium",
+
+
+  "test:ltl:production": "playwright test tests/service/regression/routesLTL/routesLTLProductionTests.spec.ts --project=chromium"
+},
   "repository": {
     "type": "git",
     "url": "git+https://github.com/otdo-project/otdo-web-e2e.git"
