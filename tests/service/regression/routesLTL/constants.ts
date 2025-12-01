@@ -40,6 +40,7 @@ export const LTL_TEST_ROUTES: readonly LtlRoute[] = [
 //    3) Готово: тесты сами создадутся для всех маршрутов и обоих окружений.
 export const CARRIER_LOGO_ALT = {
   BSD: 'Логотип ТК БСД',
+  GLAVTRASSA: 'Логотип ТК Главтрасса',
   // PEK: 'Логотип ТК ПЭК',
   // DELLIN: 'Логотип Деловые Линии',
 } as const;
@@ -53,7 +54,7 @@ export type CarrierCode = keyof typeof CARRIER_LOGO_ALT;
 //   - Подставили её сюда: ['BSD', 'PEK'].
 //   - Всё: новый перевозчик автоматически поедет по всем маршрутам,
 //     и на стейдже, и на проде, без правок в спеках и index.ts.
-export const LTL_CARRIERS_UNDER_TEST: CarrierCode[] = ['BSD'];
+export const LTL_CARRIERS_UNDER_TEST: CarrierCode[] = ['BSD', 'GLAVTRASSA'];
 
 // --- Параметры LTL-груза ----------------------------------------------------
 
