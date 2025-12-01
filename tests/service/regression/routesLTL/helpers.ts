@@ -8,7 +8,7 @@ import type { LtlRoute, CityName } from "./constants";
 import {
   LTL_PARAMETERS,
   LTL_SEARCH_TIMEOUT,
-  CITY_SUGGESTION_TEST_IDS,
+  DADATA_TEST_IDS,
 } from "./constants";
 
 function getRandomInt(min: number, max: number): number {
@@ -21,7 +21,7 @@ function getRandomInt(min: number, max: number): number {
  * Небольшой скролл вниз и обратно вверх.
  */
 async function smallScrollDownAndUp(page: Page): Promise<void> {
-  const offset = 500; // на сколько пикселей двигаемся
+  const offset = 500; 
 
   await page.evaluate((value) => window.scrollBy(0, value), offset);
   await page.waitForTimeout(300);
@@ -33,7 +33,7 @@ async function smallScrollDownAndUp(page: Page): Promise<void> {
 }
 
 /**
- * Выбрать город через dropdown по конкретному data-test-id подсказки.
+ * Выбрать город через dropdown по конкретному data-test-id
  */
 async function selectCityFromDropdown(
   page: Page,
@@ -48,12 +48,12 @@ async function selectCityFromDropdown(
   await page.waitForTimeout(2000);
   await input.click();
 
-  const suggestionTestId = CITY_SUGGESTION_TEST_IDS[cityName];
+  const suggestionTestId = DADATA_TEST_IDS[cityName];
   const suggestion = page.locator(`[data-test-id="${suggestionTestId}"]`);
 
   await expect(suggestion).toBeVisible({ timeout: REGRESSION_TIMEOUT });
 
-  await page.waitForTimeout(2000);
+  await page.waitForTimeout(1000);
   await suggestion.click();
 }
 
@@ -100,7 +100,7 @@ export async function setLtlParametersAndStartSearch(
   const volumeTab = page.locator('[data-test-id="ltl-tab-volume"]');
   await expect(volumeTab).toBeVisible({ timeout: REGRESSION_TIMEOUT });
 
-  await page.waitForTimeout(2000);
+  await page.waitForTimeout(1000);
   await volumeTab.click();
 
   const decimalInputs = page.locator('input[inputmode="decimal"]');
@@ -130,13 +130,13 @@ export async function setLtlParametersAndStartSearch(
 
   await expect(searchButton).toBeVisible({ timeout: REGRESSION_TIMEOUT });
 
-  await page.waitForTimeout(2000);
+  await page.waitForTimeout(1000);
   await searchButton.click();
+  await page.waitForTimeout(22000);
 }
 
 /**
  * Ожидание появления логотипа ТК по alt.
- * Нас устраивает хотя бы один видимый логотип.
  */
 export async function expectCarrierLogoVisible(
   page: Page,
@@ -167,7 +167,7 @@ export async function searchLtlForRouteAndExpectLogo(
     // логотип не дождались за 80 секунд — пробуем ещё раз с reload
     // (даём странице перезагрузиться и "ожить")
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(2000);
+    await page.waitForTimeout(1000);
 
     // повторно заполняем маршрут и параметры
     await fillRouteWithScroll(page, route);

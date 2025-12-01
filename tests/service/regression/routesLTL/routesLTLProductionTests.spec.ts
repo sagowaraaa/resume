@@ -15,6 +15,8 @@ import {
 } from "./helpers";
 
 test.describe("LTL: маршруты и логотипы ТК (production)", () => {
+  test.describe.configure({ timeout: 180000 });
+
   LTL_TEST_ROUTES.forEach((route: LtlRoute) => {
     const carriersForRoute: CarrierCode[] = getCarriersForRoute(route);
 

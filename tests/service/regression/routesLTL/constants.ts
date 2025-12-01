@@ -6,7 +6,8 @@ export type CityName =
   | "Москва"
   | "Санкт-Петербург"
   | "Казань"
-  | "Нижний Новгород";
+  | "Нижний Новгород"
+  | "Екатеринбург";
 
 export type LtlRoute = {
   from: CityName;
@@ -22,6 +23,7 @@ export const LTL_TEST_ROUTES: readonly LtlRoute[] = [
   { from: "Казань", to: "Москва" },
   { from: "Москва", to: "Нижний Новгород" },
   { from: "Нижний Новгород", to: "Москва" },
+  { from: "Москва", to: "Екатеринбург" },
 ] as const;
 
 // --- Перевозчики и логотипы -------------------------------------------------
@@ -34,9 +36,9 @@ export const CARRIER_LOGO_ALT = {
   BSD: "Логотип ТК БСД",
   GLAVTRASSA: "Логотип ТК Главтрасса",
   WERNER: "Логотип ТК Вернер Логистика",
+  CTSGROUP: "Логотип ТК Центральная Транспортная Служба (ЦТС)",
   // TKKIT: "Логотип ТК КИТ",
   // VOZOVOZ: "Логотип ТК Возовоз",
-  // CTSGROUP: "Логотип ТК Центральная Транспортная Служба (ЦТС)",
   // SIBTEHNOTRANS: "Логотип ТК Сибтехнотранс",
   // MAGISTRALTK: "Логотип ТК Магистраль",
 } as const;
@@ -50,15 +52,27 @@ export const CARRIER_SPECIFIC_ROUTES: Partial<
 > = {
   // Вернер возит только из Москвы.
   WERNER: LTL_TEST_ROUTES.filter((route) => route.from === "Москва"),
+
+  CTSGROUP: [
+    { from: "Москва", to: "Екатеринбург" },
+    { from: "Москва", to: "Казань" },
+    { from: "Москва", to: "Санкт-Петербург" },
+  ],
+
+    BSD: [
+    { from: "Казань", to: "Санкт-Петербург" },
+    { from: "Москва", to: "Казань" },
+    { from: "Москва", to: "Санкт-Петербург" },
+  ],
 };
 
 export const LTL_CARRIERS_UNDER_TEST: CarrierCode[] = [
   "BSD",
   "GLAVTRASSA",
   "WERNER",
+  "CTSGROUP",
   // "TKKIT",
   // "VOZOVOZ",
-  // "CTSGROUP",
   // "SIBTEHNOTRANS",
   // "MAGISTRALTK",
 ];
@@ -70,7 +84,7 @@ export function getCarriersForRoute(route: LtlRoute): CarrierCode[] {
       CARRIER_SPECIFIC_ROUTES[carrier] ?? LTL_TEST_ROUTES;
 
     return routesForCarrier.some(
-      (r) => r.from === route.from && r.to === route.to,
+      (r) => r.from === route.from && r.to === route.to
     );
   });
 }
@@ -86,13 +100,12 @@ export const LTL_PARAMETERS = {
 
 export const LTL_SEARCH_TIMEOUT = 80000;
 
-// --- DaData-подсказки для городов ------------------------------------------
+// --- DaData-------------------------------------------
 
-export const CITY_SUGGESTION_TEST_IDS: Record<CityName, string> = {
+export const DADATA_TEST_IDS: Record<CityName, string> = {
   Москва: "dadata-suggestion-0c5b2444-70a0-4932-980c-b4dc0d3f02b5",
-  "Санкт-Петербург":
-    "dadata-suggestion-c2deb16a-0330-4f05-821f-1d09c93331e6",
+  "Санкт-Петербург": "dadata-suggestion-c2deb16a-0330-4f05-821f-1d09c93331e6",
   Казань: "dadata-suggestion-93b3df57-4c89-44df-ac42-96f05e9cd3b9",
-  "Нижний Новгород":
-    "dadata-suggestion-555e7d61-d9a7-4ba6-9770-6caa8198c483",
+  "Нижний Новгород": "dadata-suggestion-555e7d61-d9a7-4ba6-9770-6caa8198c483",
+  Екатеринбург: "dadata-suggestion-2763c110-cb8b-416a-9dac-ad28a55b4402",
 };

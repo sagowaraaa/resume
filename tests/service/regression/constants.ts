@@ -1,4 +1,4 @@
-export const REGRESSION_TIMEOUT = 5000;
+export const REGRESSION_TIMEOUT = 1000;
 
 export const REGRESSION_TEST_IDS = {
   DESTINATION_INPUT_FROM: 'destination-input-from',
