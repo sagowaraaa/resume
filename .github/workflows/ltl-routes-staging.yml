@@ -45,6 +45,8 @@ jobs:
             -d text="${TEXT}"
 
       - name: Run LTL routes tests (staging, chromium)
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ltl-report.json
         run: npm run test:ltl:staging
 
       - name: Generate Allure report
@@ -97,7 +99,7 @@ jobs:
           STATUS: ${{ steps.ci_status.outputs.status }}
           TEST_NAME: ${{ env.TEST_NAME }}
         run: |
-          SUMMARY="$(node scripts/ltl-failed-tests-summary.js || true)"
+          SUMMARY="$(node scripts/ltl-failed-tests-summary.js || echo '')"
 
           EMOJI="❓"
           if [ "$STATUS" = "SUCCESS" ]; then

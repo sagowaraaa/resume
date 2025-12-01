@@ -15,8 +15,8 @@
     "test:smoke:staging:report": "npm run test:smoke:staging && npm run allure:generate && npm run allure:open",
     "test:smoke:production:report": "npm run test:smoke:production && npm run allure:generate && npm run allure:open",
     "test:smoke:all:report": "npm run test:smoke:all && npm run allure:generate && npm run allure:open",
-    "test:ltl:staging": "playwright test tests/service/regression/routesLTL/routesLTLStagingTests.spec.ts --project=chromium --reporter=line,allure-playwright,json=ltl-report.json",
-    "test:ltl:production": "playwright test tests/service/regression/routesLTL/routesLTLProductionTests.spec.ts --project=chromium --reporter=line,allure-playwright,json=ltl-report.json"
+    "test:ltl:staging": "playwright test tests/service/regression/routesLTL/routesLTLStagingTests.spec.ts --project=chromium --reporter=line,allure-playwright,json",
+    "test:ltl:production": "playwright test tests/service/regression/routesLTL/routesLTLProductionTests.spec.ts --project=chromium --reporter=line,allure-playwright,json"
   },
   "repository": {
     "type": "git",
