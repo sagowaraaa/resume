@@ -1,16 +1,14 @@
-import { test } from '@playwright/test';
-import { openProductionRoot } from '../../../common/env';
-
+import { test } from "@playwright/test";
+import { openProductionRoot } from "../../../common/env";
 import {
   LTL_TEST_ROUTES,
   LTL_CARRIERS_UNDER_TEST,
   CARRIER_LOGO_ALT,
   type CarrierCode,
-} from './constants';
-import { searchLtlForRouteAndExpectLogo } from './helpers';
+} from "./constants";
+import { searchLtlForRouteAndExpectLogo } from "./helpers";
 
-// Все LTL-тесты для прода выполняем последовательно
-test.describe.serial('LTL: логотипы ТК (production)', () => {
+test.describe("LTL: логотипы ТК (production)", () => {
   LTL_CARRIERS_UNDER_TEST.forEach((carrier: CarrierCode) => {
     const altText = CARRIER_LOGO_ALT[carrier];
 

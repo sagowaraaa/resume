@@ -8,7 +8,7 @@ export default defineConfig({
 
   retries: process.env.CI ? 3 : 3,
 
-  workers: process.env.CI ? 1 : undefined,
+  workers: process.env.CI ? 1 : 1,
 
   reporter: [
     ["list"],

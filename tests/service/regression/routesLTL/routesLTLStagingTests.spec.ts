@@ -1,18 +1,14 @@
-// tests/service/regression/routesLTL/routesLTLStagingTests.spec.ts
-
-import { test } from '@playwright/test';
-import { openStagingRoot } from '../../../common/env';
-
+import { test } from "@playwright/test";
+import { openStagingRoot } from "../../../common/env";
 import {
   LTL_TEST_ROUTES,
   LTL_CARRIERS_UNDER_TEST,
   CARRIER_LOGO_ALT,
   type CarrierCode,
-} from './constants';
-import { searchLtlForRouteAndExpectLogo } from './helpers';
+} from "./constants";
+import { searchLtlForRouteAndExpectLogo } from "./helpers";
 
-
-test.describe.serial('LTL: логотипы ТК (staging)', () => {
+test.describe("LTL: тест на наличие ТК в выдаче (staging)", () => {
   LTL_CARRIERS_UNDER_TEST.forEach((carrier: CarrierCode) => {
     const altText = CARRIER_LOGO_ALT[carrier];
 
