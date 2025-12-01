@@ -1,26 +1,52 @@
+// tests/service/regression/routesLTL/routesLTLStagingTests.spec.ts
+
 import { test } from "@playwright/test";
 import { openStagingRoot } from "../../../common/env";
 import {
   LTL_TEST_ROUTES,
-  LTL_CARRIERS_UNDER_TEST,
   CARRIER_LOGO_ALT,
+  getCarriersForRoute,
+  type LtlRoute,
   type CarrierCode,
 } from "./constants";
-import { searchLtlForRouteAndExpectLogo } from "./helpers";
+import {
+  searchLtlForRouteAndExpectLogo,
+  expectCarrierLogoVisible,
+} from "./helpers";
 
-test.describe("LTL: тест на наличие ТК в выдаче (staging)", () => {
-  LTL_CARRIERS_UNDER_TEST.forEach((carrier: CarrierCode) => {
-    const altText = CARRIER_LOGO_ALT[carrier];
+test.describe("LTL: маршруты и логотипы ТК (staging)", () => {
+  LTL_TEST_ROUTES.forEach((route: LtlRoute) => {
+    const carriersForRoute: CarrierCode[] = getCarriersForRoute(route);
 
-    test.describe(`ТК: ${carrier}`, () => {
-      LTL_TEST_ROUTES.forEach((route) => {
-        const title = `${route.from} → ${route.to}`;
+    if (!carriersForRoute.length) {
+      return;
+    }
 
-        test(`${carrier}: ${title} [staging]`, async ({ page }) => {
-          await openStagingRoot(page);
-          await searchLtlForRouteAndExpectLogo(page, route, altText);
-        });
+    const title = `${route.from} → ${route.to}`;
+
+    test(`Маршрут: ${title} [staging]`, async ({ page }) => {
+      await openStagingRoot(page);
+
+      const primaryCarrier = carriersForRoute[0];
+      const primaryAlt = CARRIER_LOGO_ALT[primaryCarrier];
+
+      await test.step(`Поиск LTL по маршруту ${title}`, async () => {
+        await searchLtlForRouteAndExpectLogo(page, route, primaryAlt);
       });
+
+      for (const carrier of carriersForRoute) {
+        const altText = CARRIER_LOGO_ALT[carrier];
+
+        await test.step(`Проверка логотипа ${carrier} для маршрута ${title}`, async () => {
+          await expectCarrierLogoVisible(page, altText);
+        });
+      }
     });
+  });
+
+  test.afterEach(async ({ page }, testInfo) => {
+    if (testInfo.status === "failed") {
+      await page.waitForTimeout(60000);
+    }
   });
 });
