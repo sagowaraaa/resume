@@ -65,7 +65,7 @@ export const LTL_PARAMETERS = {
 } as const;
 
 // Таймаут ожидания результатов поиска
-export const LTL_SEARCH_TIMEOUT = 40000;
+export const LTL_SEARCH_TIMEOUT = 80000;
 
 // --- DaData-подсказки для городов ------------------------------------------
 
