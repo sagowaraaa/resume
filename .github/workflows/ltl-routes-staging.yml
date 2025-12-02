@@ -10,7 +10,7 @@ env:
   LOG_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
 jobs:
-  ltl-staging:
+  routes-stage:
     runs-on: ubuntu-latest
 
     steps:
@@ -77,7 +77,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: allure-report-ltl-staging
+          name: allure-report-routes-stage
           path: allure-report
 
       - name: Zip Allure report

@@ -11,7 +11,7 @@ env:
   LOG_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
 jobs:
-  ltl-production:
+  routes-production:
     runs-on: ubuntu-latest
     concurrency:
       group: ltl-routes-production
@@ -81,7 +81,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: allure-report-ltl-production
+          name: allure-report-routes-production
           path: allure-report
 
       - name: Zip Allure report
