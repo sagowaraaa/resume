@@ -28,7 +28,7 @@ function main() {
   }
 
   if (failures === 0) {
-    console.log(`Все LTL-тесты прошли успешно.\nВсего тестов: ${total}`);
+    console.log(`Все routes-тесты прошли успешно.\nВсего тестов: ${total}`);
     return;
   }
 

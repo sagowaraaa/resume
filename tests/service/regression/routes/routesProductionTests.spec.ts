@@ -1,13 +1,14 @@
-// tests/service/regression/routesLTL/routesLTLStagingTests.spec.ts
-// не доделано, рассинхронизировано с production
+// tests/service/regression/routes/routesProductionTests.spec.ts
 
 import { test } from "@playwright/test";
-import { openStagingRoot } from "../../../common/env";
+import { openProductionRoot } from "../../../common/env";
 import {
   LTL_TEST_ROUTES,
   CARRIER_LOGO_ALT,
   getCarriersForRoute,
   NOVOMOSKOVSK_IRKUTSK_ROUTE,
+  MOSCOW_NOVOSIBIRSK_ROUTE,
+  MOSCOW_NOVOSIBIRSK_CARRIERS,
   type LtlRoute,
   type CarrierCode,
 } from "./constants";
@@ -16,8 +17,8 @@ import {
   expectCarrierLogoVisible,
 } from "./helpers";
 
-test.describe("LTL: маршруты и логотипы ТК (staging)", () => {
-  test.describe.configure({ timeout: 180_000, mode: "serial" });
+test.describe("LTL: маршруты и логотипы ТК (production)", () => {
+  test.describe.configure({ timeout: 180000, mode: "parallel" });
 
   LTL_TEST_ROUTES.forEach((route: LtlRoute) => {
     const carriersForRoute: CarrierCode[] = getCarriersForRoute(route);
@@ -28,8 +29,8 @@ test.describe("LTL: маршруты и логотипы ТК (staging)", () => 
 
     const title = `${route.from} → ${route.to}`;
 
-    test(`Маршрут: ${title} [staging]`, async ({ page }) => {
-      await openStagingRoot(page);
+    test(`Маршрут: ${title} [production]`, async ({ page }) => {
+      await openProductionRoot(page);
 
       const primaryCarrier = carriersForRoute[0];
       const primaryAlt = CARRIER_LOGO_ALT[primaryCarrier];
@@ -48,12 +49,12 @@ test.describe("LTL: маршруты и логотипы ТК (staging)", () => 
     });
   });
 
-  test("Маршрут: Новомосковск → Иркутск (ТК КИТ и ТК Возовоз) [staging]", async ({
+  test("Маршрут: Новомосковск → Иркутск (ТК КИТ и ТК Возовоз) [production]", async ({
     page,
   }) => {
     const title = "Новомосковск → Иркутск";
 
-    await openStagingRoot(page);
+    await openProductionRoot(page);
 
     await test.step(`Поиск LTL по маршруту ${title}`, async () => {
       await searchLtlForRouteAndExpectLogo(
@@ -72,9 +73,34 @@ test.describe("LTL: маршруты и логотипы ТК (staging)", () => 
     });
   });
 
-  test.afterEach(async ({ page }, testInfo) => {
-    if (testInfo.status === "failed") {
-      await page.waitForTimeout(60000);
+  test("Маршрут: Москва → Новосибирск (массовая проверка логотипов) [production]", async ({
+    page,
+  }) => {
+    const title = "Москва → Новосибирск";
+
+    await openProductionRoot(page);
+
+    const primaryCarrier = MOSCOW_NOVOSIBIRSK_CARRIERS[0];
+    const primaryAlt = CARRIER_LOGO_ALT[primaryCarrier];
+
+    await test.step(`Поиск LTL по маршруту ${title}`, async () => {
+      await searchLtlForRouteAndExpectLogo(
+        page,
+        MOSCOW_NOVOSIBIRSK_ROUTE,
+        primaryAlt
+      );
+    });
+
+    for (const carrier of MOSCOW_NOVOSIBIRSK_CARRIERS) {
+      const altText = CARRIER_LOGO_ALT[carrier];
+
+      await test.step(`Проверка логотипа ${carrier} для маршрута ${title}`, async () => {
+        await expectCarrierLogoVisible(page, altText);
+      });
     }
+  });
+
+  test.afterEach(async ({ page }) => {
+    await page.waitForTimeout(60000);
   });
 });

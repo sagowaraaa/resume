@@ -1,4 +1,4 @@
-// tests/service/regression/routesLTL/constants.ts
+// tests/service/regression/routes/constants.ts
 
 // --- data-test-id и таймауты для LTL-регресса -----------------------------
 
@@ -28,7 +28,7 @@ export type RegressionTestId =
 export const REGRESSION_TIMEOUT = 60000;
 
 // Таймаут ожидания появления логотипа ТК в выдаче
-export const LTL_SEARCH_TIMEOUT = 60000;
+export const SEARCH_TIMEOUT = 25000;
 
 // --- Города и маршруты LTL -------------------------------------------------
 
@@ -173,3 +173,74 @@ export const DADATA_TEST_IDS: Record<CityName, string> = {
   Иркутск: "dadata-suggestion-8eeed222-72e7-47c3-ab3a-9a553c31cf72",
   Новосибирск: "dadata-suggestion-8dea00e3-9aab-4d8e-887c-ef2aaa546456",
 };
+
+// --- FTL pecom.ru (staging, ПЭК) -------------------------------------------
+
+export const PECOM_FTL_LOGO_ALT = "Логотип ТК ПЭК";
+
+export const PECOM_FTL_RESULTS_TIMEOUT = 20000;
+
+export type PecomFtlRouteConfig = {
+  title: string; // используется в названии теста
+  url: string;
+};
+
+export const PECOM_FTL_STAGING_ROUTES: readonly PecomFtlRouteConfig[] = [
+  {
+    title: "Москва-Санкт-Петербург",
+    url: "https://staging.otdo.net/ftl/search/ae93fd54-88ea-4a8c-a732-ad30aa5eaf77",
+  },
+  {
+    title: "Москва-Челябинск",
+    url: "https://staging.otdo.net/ftl/search/ab584d7b-bcf6-4f90-b656-43669d4e4167",
+  },
+  {
+    title: "Москва-Ростов-на-Дону",
+    url: "https://staging.otdo.net/ftl/search/fd84a71c-19bf-4386-b1b0-fd459435e624",
+  },
+  {
+    title: "Москва-Краснодар",
+    url: "https://staging.otdo.net/ftl/search/c0cccc38-0450-4edc-aee3-8f6a5ec6602d",
+  },
+  {
+    title: "Москва-Новосибирск",
+    url: "https://staging.otdo.net/ftl/search/729a60c7-3fcd-4b68-a86b-c24605f3cf0b",
+  },
+  {
+    title: "Москва-Казань",
+    url: "https://staging.otdo.net/ftl/search/0dd96b96-4741-4250-af62-d1169499b810",
+  },
+  {
+    title: "Москва-Тюмень",
+    url: "https://staging.otdo.net/ftl/search/9d63c4c5-451b-450c-a0d2-ef7598af830d",
+  },
+  {
+    title: "Москва-Мурманск",
+    url: "https://staging.otdo.net/ftl/search/68b336dd-04c1-4bf1-8fe1-b51837c8b82d",
+  },
+  {
+    title: "Москва-Омск",
+    url: "https://staging.otdo.net/ftl/search/7c959f92-76b9-4eea-8020-01574db336b9",
+  },
+  {
+    title: "Москва-Уфа",
+    url: "https://staging.otdo.net/ftl/search/079578d3-8188-492f-aff9-0add9b321b0a",
+  },
+  {
+    title: "Москва-Самара",
+    url: "https://staging.otdo.net/ftl/search/a898fb9f-17be-4ab4-9d13-354d771edd15",
+  },
+  {
+    title: "Москва-Красноярск",
+    url: "https://staging.otdo.net/ftl/search/ce659a67-3823-4ebb-a83c-8afa233c5445",
+  },
+  {
+    title: "Москва-Пермь",
+    url: "https://staging.otdo.net/ftl/search/4c5bc7e7-eaa5-4f70-9d8e-b73e87252bd3",
+  },
+  {
+    title: "Маршрут Москва-Воронеж (FTL ПЭК)",
+    url: "https://staging.otdo.net/ftl/search/1b9f5c63-eadf-4c3b-b9fd-64175920f9a3",
+  },
+] as const;
+

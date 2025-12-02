@@ -51,7 +51,7 @@ jobs:
             -d text="${TEXT}"
 
       - name: Run LTL routes tests (production, chromium)
-        run: npm run test:ltl:production
+        run: npm run test:routes:production
 
       - name: Generate Allure report
         if: always()
