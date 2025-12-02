@@ -15,7 +15,7 @@
     "test:smoke:staging:report": "npm run test:smoke:staging && npm run allure:generate && npm run allure:open",
     "test:smoke:production:report": "npm run test:smoke:production && npm run allure:generate && npm run allure:open",
     "test:smoke:all:report": "npm run test:smoke:all && npm run allure:generate && npm run allure:open",
-    "test:routes:staging": "npx playwright test tests/service/regression/routes/routesStagingTests.spec.ts --project=chromium --reporter=junit,line --workers=7",
+    "test:routes:staging": "npx playwright test tests/service/regression/routes/routesStagingTests.spec.ts --project=chromium --workers=7",
     "test:routes:production": "playwright test tests/service/regression/routes/routesProductionTests.spec.ts --project=chromium --workers=7"
   },
   "repository": {

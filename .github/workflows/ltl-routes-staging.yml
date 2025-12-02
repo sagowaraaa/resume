@@ -2,6 +2,8 @@ name: 8.routes – staging
 
 on:
   workflow_dispatch:
+    schedule:
+      - cron: "0 5-17/2 * * *"
 
 env:
   TEST_NAME: "LTL routes – staging"
