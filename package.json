@@ -21,7 +21,7 @@
 
 
   "test:ltl:staging": "playwright test tests/service/regression/routesLTL/routesLTLStagingTests.spec.ts --project=chromium --workers=1",
-  "test:ltl:production": "playwright test tests/service/regression/routesLTL/routesLTLProductionTests.spec.ts --project=chromium --workers=1"
+  "test:ltl:production": "playwright test tests/service/regression/routesLTL/routesLTLProductionTests.spec.ts --project=chromium --workers=3"
 },
   "repository": {
     "type": "git",
