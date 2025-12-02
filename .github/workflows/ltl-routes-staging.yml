@@ -6,7 +6,7 @@ on:
       - cron: "0 5-17/2 * * *"
 
 env:
-  TEST_NAME: "LTL routes – staging"
+  TEST_NAME: "Routes – staging"
   LOG_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
 jobs:
