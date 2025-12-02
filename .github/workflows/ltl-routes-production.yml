@@ -1,4 +1,4 @@
-name: 9.LTL routes – production
+name: 9.routes – production
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ on:
     - cron: "0 5-17/2 * * *"
 
 env:
-  TEST_NAME: "LTL routes – production"
+  TEST_NAME: "routes – production"
   LOG_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
 jobs:

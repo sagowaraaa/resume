@@ -1,4 +1,4 @@
-name: 8.LTL routes – staging
+name: 8.routes – staging
 
 on:
   workflow_dispatch:
