@@ -181,7 +181,7 @@ export const PECOM_FTL_LOGO_ALT = "Логотип ТК ПЭК";
 export const PECOM_FTL_RESULTS_TIMEOUT = 20000;
 
 export type PecomFtlRouteConfig = {
-  title: string; // используется в названии теста
+  title: string; 
   url: string;
 };
 
