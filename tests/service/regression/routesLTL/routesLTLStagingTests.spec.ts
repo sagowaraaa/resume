@@ -1,4 +1,5 @@
 // tests/service/regression/routesLTL/routesLTLStagingTests.spec.ts
+// не доделано, рассинхронизировано с production
 
 import { test } from "@playwright/test";
 import { openStagingRoot } from "../../../common/env";
@@ -6,6 +7,7 @@ import {
   LTL_TEST_ROUTES,
   CARRIER_LOGO_ALT,
   getCarriersForRoute,
+  NOVOMOSKOVSK_IRKUTSK_ROUTE,
   type LtlRoute,
   type CarrierCode,
 } from "./constants";
@@ -15,7 +17,7 @@ import {
 } from "./helpers";
 
 test.describe("LTL: маршруты и логотипы ТК (staging)", () => {
-  test.describe.configure({ timeout: 180000 });
+  test.describe.configure({ timeout: 180_000, mode: "serial" });
 
   LTL_TEST_ROUTES.forEach((route: LtlRoute) => {
     const carriersForRoute: CarrierCode[] = getCarriersForRoute(route);
@@ -43,6 +45,30 @@ test.describe("LTL: маршруты и логотипы ТК (staging)", () => 
           await expectCarrierLogoVisible(page, altText);
         });
       }
+    });
+  });
+
+  test("Маршрут: Новомосковск → Иркутск (ТК КИТ и ТК Возовоз) [staging]", async ({
+    page,
+  }) => {
+    const title = "Новомосковск → Иркутск";
+
+    await openStagingRoot(page);
+
+    await test.step(`Поиск LTL по маршруту ${title}`, async () => {
+      await searchLtlForRouteAndExpectLogo(
+        page,
+        NOVOMOSKOVSK_IRKUTSK_ROUTE,
+        CARRIER_LOGO_ALT.TKKIT
+      );
+    });
+
+    await test.step("Проверка логотипа ТК КИТ", async () => {
+      await expectCarrierLogoVisible(page, CARRIER_LOGO_ALT.TKKIT);
+    });
+
+    await test.step("Проверка логотипа ТК Возовоз", async () => {
+      await expectCarrierLogoVisible(page, CARRIER_LOGO_ALT.VOZOVOZ);
     });
   });
 

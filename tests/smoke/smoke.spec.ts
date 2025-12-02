@@ -13,7 +13,7 @@ import {
   assertPrimaryTabsAndControlsVisible,
 } from "./helpers";
 
-test.describe.configure({ mode: "parallel" });
+test.describe.configure({ mode: "serial" });
 
 //
 // DEMO

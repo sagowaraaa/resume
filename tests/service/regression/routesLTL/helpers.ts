@@ -1,107 +1,104 @@
 // tests/service/regression/routesLTL/helpers.ts
 
-import type { Page } from "@playwright/test";
-import { expect } from "@playwright/test";
-
-import { REGRESSION_TEST_IDS, REGRESSION_TIMEOUT } from "../constants";
-import type { LtlRoute, CityName } from "./constants";
+import { expect, Page } from "@playwright/test";
 import {
   LTL_PARAMETERS,
   LTL_SEARCH_TIMEOUT,
   DADATA_TEST_IDS,
+  REGRESSION_TEST_IDS,
+  REGRESSION_TIMEOUT,
+  type CityName,
+  type LtlRoute,
 } from "./constants";
 
-function getRandomInt(min: number, max: number): number {
-  const minCeil = Math.ceil(min);
-  const maxFloor = Math.floor(max);
-  return Math.floor(Math.random() * (maxFloor - minCeil + 1)) + minCeil;
-}
-
 /**
- * Небольшой скролл вниз и обратно вверх.
+ * Лёгкий скролл, чтобы дернуть ленивые обработчики / обновление формы.
  */
 async function smallScrollDownAndUp(page: Page): Promise<void> {
-  const offset = 500; 
-
-  await page.evaluate((value) => window.scrollBy(0, value), offset);
-  await page.waitForTimeout(300);
-
-  await page.evaluate((value) => window.scrollBy(0, value), -offset);
-  await page.waitForTimeout(300);
-
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.mouse.wheel(0, 300);
+  await page.waitForTimeout(200);
+  await page.mouse.wheel(0, -300);
+  await page.waitForTimeout(200);
 }
 
 /**
- * Выбрать город через dropdown по конкретному data-test-id
+ * Случайное целое в диапазоне [min, max] включительно.
  */
-async function selectCityFromDropdown(
+function getRandomInt(min: number, max: number): number {
+  const from = Math.ceil(min);
+  const to = Math.floor(max);
+  return Math.floor(Math.random() * (to - from + 1)) + from;
+}
+
+/**
+ * Выбор города через DaData для одного инпута:
+ * клик по полю → ввод текста → выбор нужной подсказки по data-test-id.
+ */
+async function selectCityFromDadata(
   page: Page,
   inputTestId: string,
-  cityName: CityName
+  city: CityName
 ): Promise<void> {
-  const input = page.locator(`[data-test-id="${inputTestId}"]`);
+  const field = page.locator(`[data-test-id="${inputTestId}"]`);
 
-  await expect(input).toBeVisible({ timeout: REGRESSION_TIMEOUT });
+  await expect(field).toBeVisible({ timeout: REGRESSION_TIMEOUT });
+  await field.click();
 
-  // кликаем в инпут, чтобы раскрыть список подсказок
-  await page.waitForTimeout(2000);
-  await input.click();
+  // Чистим предыдущее значение, если было.
+  await page.keyboard.press("Control+A").catch(() => {});
+  await page.keyboard.press("Delete").catch(() => {});
 
-  const suggestionTestId = DADATA_TEST_IDS[cityName];
+  await page.keyboard.type(city, { delay: 50 });
+
+  const suggestionTestId = DADATA_TEST_IDS[city];
   const suggestion = page.locator(`[data-test-id="${suggestionTestId}"]`);
 
   await expect(suggestion).toBeVisible({ timeout: REGRESSION_TIMEOUT });
-
-  await page.waitForTimeout(1000);
   await suggestion.click();
+
+  await smallScrollDownAndUp(page);
 }
 
 /**
- * Заполнить маршрут с микроскроллом вниз/вверх
-
+ * Заполняет маршрут "Откуда → Куда" по структуре LtlRoute через DaData.
  */
-export async function fillRouteWithScroll(
+export async function fillRouteWithDadata(
   page: Page,
   route: LtlRoute
 ): Promise<void> {
-  // FROM
-  await selectCityFromDropdown(
+  await selectCityFromDadata(
     page,
     REGRESSION_TEST_IDS.DESTINATION_INPUT_FROM,
     route.from
   );
-  await smallScrollDownAndUp(page);
 
-  // TO
-  await selectCityFromDropdown(
+  await selectCityFromDadata(
     page,
     REGRESSION_TEST_IDS.DESTINATION_INPUT_TO,
     route.to
   );
-  await smallScrollDownAndUp(page);
 }
 
 /**
- * Открыть параметры LTL, проставить объём/массу/ОЦ и запустить поиск.
- * Параметры применяются после лёгкого скролла, без клика по #save-ltl-load.
+ * Открывает попап параметров, проставляет объём/вес/стоимость и запускает поиск.
+ * После клика по кнопке "Найти" принудительно ждём 25 секунд,
+ * чтобы успела прогрузиться выдача.
  */
 export async function setLtlParametersAndStartSearch(
   page: Page
 ): Promise<void> {
-  const parametersTrigger = page.locator(
-    '[data-test-id="parameters-input-trigger"]'
+  const paramsTrigger = page.locator(
+    `[data-test-id="${REGRESSION_TEST_IDS.PARAMETERS_INPUT_TRIGGER}"]`
   );
-  await expect(parametersTrigger).toBeVisible({ timeout: REGRESSION_TIMEOUT });
 
-  await page.waitForTimeout(2000);
-  await parametersTrigger.click();
+  await expect(paramsTrigger).toBeVisible({ timeout: REGRESSION_TIMEOUT });
+  await paramsTrigger.click();
 
-  const volumeTab = page.locator('[data-test-id="ltl-tab-volume"]');
-  await expect(volumeTab).toBeVisible({ timeout: REGRESSION_TIMEOUT });
-
-  await page.waitForTimeout(1000);
-  await volumeTab.click();
+  const tabVolume = page.locator(
+    `[data-test-id="${REGRESSION_TEST_IDS.LTL_TAB_VOLUME}"]`
+  );
+  await expect(tabVolume).toBeVisible({ timeout: REGRESSION_TIMEOUT });
+  await tabVolume.click();
 
   const decimalInputs = page.locator('input[inputmode="decimal"]');
   const volumeInput = decimalInputs.nth(0);
@@ -116,6 +113,7 @@ export async function setLtlParametersAndStartSearch(
   const numericInput = page.locator('input[inputmode="numeric"]').first();
   await expect(numericInput).toBeVisible({ timeout: REGRESSION_TIMEOUT });
 
+  // Используем рандом в заданном диапазоне, чтобы не забивать кэш одним значением.
   const declaredValue = getRandomInt(
     LTL_PARAMETERS.declaredValueMin,
     LTL_PARAMETERS.declaredValueMax
@@ -124,57 +122,84 @@ export async function setLtlParametersAndStartSearch(
 
   await smallScrollDownAndUp(page);
 
-  const searchButton = page
-    .locator('[data-test-id="search-submit-button"]')
-    .last();
-
+  const searchButton = page.locator(
+    `[data-test-id="${REGRESSION_TEST_IDS.SEARCH_SUBMIT_BUTTON}"]`
+  );
   await expect(searchButton).toBeVisible({ timeout: REGRESSION_TIMEOUT });
-
-  await page.waitForTimeout(1000);
   await searchButton.click();
-  await page.waitForTimeout(22000);
+
+  // Долгая загрузка результатов (~23 сек) — ждём принудительно.
+  await page.waitForTimeout(25000);
 }
 
 /**
- * Ожидание появления логотипа ТК по alt.
+ * Локатор логотипов ТК с нужным alt только внутри карточек выдачи.
+ */
+function getCarrierLogosLocator(page: Page, altText: string) {
+  return page.locator(
+    `[data-test-id="${REGRESSION_TEST_IDS.QUOTE_CARD}"] img[alt="${altText}"]`
+  );
+}
+
+/**
+ * Проверяет, что в выдаче (внутри quote-card) есть хотя бы один логотип ТК
+ * с указанным alt и что все такие логотипы видимы (скроллим к каждому).
  */
 export async function expectCarrierLogoVisible(
   page: Page,
-  altText: string,
+  altText: string
 ): Promise<void> {
-  const logos = page.locator(`img[alt="${altText}"]`);
-  await expect(logos.first()).toBeVisible({
-    timeout: LTL_SEARCH_TIMEOUT,
-  });
+  const logos = getCarrierLogosLocator(page, altText);
+  const count = await logos.count();
+
+  await expect(
+    count,
+    `Ожидали хотя бы один логотип в карточках выдачи с alt="${altText}", но не нашли ни одного`
+  ).toBeGreaterThan(0);
+
+  for (let i = 0; i < count; i++) {
+    const logo = logos.nth(i);
+
+    // Логотип может быть вне вьюпорта (ниже по выдаче), поэтому скроллим к нему.
+    await logo.scrollIntoViewIfNeeded();
+    await expect(
+      logo,
+      `Логотип №${i + 1} с alt="${altText}" в карточке выдачи не виден`
+    ).toBeVisible({ timeout: LTL_SEARCH_TIMEOUT });
+  }
 }
 
 /**
- * Комплексный шаг: заполнить маршрут → задать параметры LTL → дождаться логотипа ТК.
+ * E2E-сценарий для маршрута:
+ *  - выбирает города,
+ *  - проставляет LTL-параметры,
+ *  - кликает "Найти" и ждёт 25 секунд,
+ *  - ищет логотип ТК в выдаче.
+ *
+ * Если после ожидания логотипов нет (count === 0) — один раз делаем reload
+ * и полностью повторяем сценарий.
  */
 export async function searchLtlForRouteAndExpectLogo(
   page: Page,
   route: LtlRoute,
-  carrierAltText: string,
+  altText: string
 ): Promise<void> {
-  // первая попытка
-  await fillRouteWithScroll(page, route);
-  await setLtlParametersAndStartSearch(page);
-
-  try {
-    await expectCarrierLogoVisible(page, carrierAltText);
-    return;
-  } catch (error) {
-    // логотип не дождались за 80 секунд — пробуем ещё раз с reload
-    // (даём странице перезагрузиться и "ожить")
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(1000);
-
-    // повторно заполняем маршрут и параметры
-    await fillRouteWithScroll(page, route);
+  const attempt = async (): Promise<boolean> => {
+    await fillRouteWithDadata(page, route);
     await setLtlParametersAndStartSearch(page);
 
-    // вторая (финальная) попытка ждать логотип.
-    // если снова не появится — эта expect выбросит ошибку и тест упадёт.
-    await expectCarrierLogoVisible(page, carrierAltText);
+    const logos = getCarrierLogosLocator(page, altText);
+    const count = await logos.count();
+
+    return count > 0;
+  };
+
+  let found = await attempt();
+
+  if (!found) {
+    await page.reload({ waitUntil: "domcontentloaded" });
+    found = await attempt();
   }
+
+  await expectCarrierLogoVisible(page, altText);
 }

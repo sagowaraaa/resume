@@ -6,6 +6,9 @@ import {
   LTL_TEST_ROUTES,
   CARRIER_LOGO_ALT,
   getCarriersForRoute,
+  NOVOMOSKOVSK_IRKUTSK_ROUTE,
+  MOSCOW_NOVOSIBIRSK_ROUTE,
+  MOSCOW_NOVOSIBIRSK_CARRIERS,
   type LtlRoute,
   type CarrierCode,
 } from "./constants";
@@ -15,7 +18,7 @@ import {
 } from "./helpers";
 
 test.describe("LTL: маршруты и логотипы ТК (production)", () => {
-  test.describe.configure({ timeout: 180000 });
+  test.describe.configure({ timeout: 180000, mode: "parallel" });
 
   LTL_TEST_ROUTES.forEach((route: LtlRoute) => {
     const carriersForRoute: CarrierCode[] = getCarriersForRoute(route);
@@ -46,9 +49,58 @@ test.describe("LTL: маршруты и логотипы ТК (production)", () 
     });
   });
 
-  test.afterEach(async ({ page }, testInfo) => {
-    if (testInfo.status === "failed") {
-      await page.waitForTimeout(60000);
+  test("Маршрут: Новомосковск → Иркутск (ТК КИТ и ТК Возовоз) [production]", async ({
+    page,
+  }) => {
+    const title = "Новомосковск → Иркутск";
+
+    await openProductionRoot(page);
+
+    await test.step(`Поиск LTL по маршруту ${title}`, async () => {
+      await searchLtlForRouteAndExpectLogo(
+        page,
+        NOVOMOSKOVSK_IRKUTSK_ROUTE,
+        CARRIER_LOGO_ALT.TKKIT
+      );
+    });
+
+    await test.step("Проверка логотипа ТК КИТ", async () => {
+      await expectCarrierLogoVisible(page, CARRIER_LOGO_ALT.TKKIT);
+    });
+
+    await test.step("Проверка логотипа ТК Возовоз", async () => {
+      await expectCarrierLogoVisible(page, CARRIER_LOGO_ALT.VOZOVOZ);
+    });
+  });
+
+  test("Маршрут: Москва → Новосибирск (массовая проверка логотипов) [production]", async ({
+    page,
+  }) => {
+    const title = "Москва → Новосибирск";
+
+    await openProductionRoot(page);
+
+    const primaryCarrier = MOSCOW_NOVOSIBIRSK_CARRIERS[0];
+    const primaryAlt = CARRIER_LOGO_ALT[primaryCarrier];
+
+    await test.step(`Поиск LTL по маршруту ${title}`, async () => {
+      await searchLtlForRouteAndExpectLogo(
+        page,
+        MOSCOW_NOVOSIBIRSK_ROUTE,
+        primaryAlt
+      );
+    });
+
+    for (const carrier of MOSCOW_NOVOSIBIRSK_CARRIERS) {
+      const altText = CARRIER_LOGO_ALT[carrier];
+
+      await test.step(`Проверка логотипа ${carrier} для маршрута ${title}`, async () => {
+        await expectCarrierLogoVisible(page, altText);
+      });
     }
+  });
+
+  test.afterEach(async ({ page }) => {
+    await page.waitForTimeout(60000);
   });
 });
