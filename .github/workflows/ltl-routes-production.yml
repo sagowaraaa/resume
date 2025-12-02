@@ -50,7 +50,7 @@ jobs:
             -d chat_id="${TELEGRAM_CHAT_ID}" \
             -d text="${TEXT}"
 
-      - name: Run LTL routes tests (production, chromium)
+      - name: Run routes tests (PRODUCTION, chromium)
         run: npm run test:routes:production
 
       - name: Generate Allure report
