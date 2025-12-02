@@ -1,5 +1,12 @@
 // tests/service/regression/routes/helpers.ts
 
+/**
+ * Общие хелперы для LTL/FTL-маршрутов.
+ *
+ * Здесь нет "магических" строк — только логика.
+ * Все data-test-id, alt логотипов, таймауты и списки маршрутов лежат в constants.ts.
+ */
+
 import { expect, Page } from "@playwright/test";
 import {
   LTL_PARAMETERS,
@@ -7,12 +14,14 @@ import {
   DADATA_TEST_IDS,
   REGRESSION_TEST_IDS,
   REGRESSION_TIMEOUT,
+  PECOM_FTL_RESULTS_TIMEOUT,
   type CityName,
   type LtlRoute,
 } from "./constants";
 
 /**
  * Лёгкий скролл, чтобы дернуть ленивые обработчики / обновление формы.
+ * Используем после выбора города и проставления параметров.
  */
 async function smallScrollDownAndUp(page: Page): Promise<void> {
   await page.mouse.wheel(0, 300);
@@ -32,7 +41,9 @@ function getRandomInt(min: number, max: number): number {
 
 /**
  * Выбор города через DaData для одного инпута:
- * клик по полю → ввод текста → выбор нужной подсказки по data-test-id.
+ *  - клик по полю;
+ *  - ввод текста;
+ *  - клик по подсказке с нужным data-test-id.
  */
 async function selectCityFromDadata(
   page: Page,
@@ -81,7 +92,7 @@ export async function fillRouteWithDadata(
 
 /**
  * Открывает попап параметров, проставляет объём/вес/стоимость и запускает поиск.
- * После клика по кнопке "Найти" принудительно ждём 25 секунд,
+ * После клика по кнопке "Найти" принудительно ждём SEARCH_TIMEOUT,
  * чтобы успела прогрузиться выдача.
  */
 export async function setLtlParametersAndStartSearch(
@@ -128,8 +139,8 @@ export async function setLtlParametersAndStartSearch(
   await expect(searchButton).toBeVisible({ timeout: REGRESSION_TIMEOUT });
   await searchButton.click();
 
-  // Долгая загрузка результатов (~23 сек) — ждём принудительно.
-  await page.waitForTimeout(25000);
+  // Долгая загрузка результатов — даём выдаче время посчитаться.
+  await page.waitForTimeout(SEARCH_TIMEOUT);
 }
 
 /**
@@ -170,10 +181,10 @@ export async function expectCarrierLogoVisible(
 }
 
 /**
- * E2E-сценарий для маршрута:
+ * E2E-сценарий для LTL-маршрута:
  *  - выбирает города,
- *  - проставляет LTL-параметры,
- *  - кликает "Найти" и ждёт 25 секунд,
+ *  - проставляет параметры LTL,
+ *  - кликает "Найти" и ждёт SEARCH_TIMEOUT,
  *  - ищет логотип ТК в выдаче.
  *
  * Если после ожидания логотипов нет (count === 0) — один раз делаем reload
@@ -201,28 +212,18 @@ export async function searchLtlForRouteAndExpectLogo(
     found = await attempt();
   }
 
+  if (!found) {
+    throw new Error(
+      `Не нашли ни одного логотипа с alt="${altText}" для маршрута после двух попыток`,
+    );
+  }
+
   await expectCarrierLogoVisible(page, altText);
 }
 
 /**
- * Открыть FTL-поиск по прямой ссылке и прогнать сценарий изменения
- * оценочной стоимости + нажатия "Найти".
- *
- * После этого страница ждёт 25 секунд, чтобы успели обновиться результаты.
- */
-export async function openFtlSearchAndReload(
-  page: Page,
-  url: string,
-): Promise<void> {
-  await page.goto(url, { waitUntil: "domcontentloaded" });
-  await page.waitForTimeout(15000)
-
-  await FTL_RESULTS(page);
-}
-
-/**
  * Медленный скролл вниз и обратно вверх.
- * Используем на FTL-страницах ПЭК.
+ * Используем на FTL-страницах, где логика завязана на событие scroll.
  */
 async function slowScrollDownAndUp(page: Page): Promise<void> {
   for (let i = 0; i < 8; i++) {
@@ -237,14 +238,14 @@ async function slowScrollDownAndUp(page: Page): Promise<void> {
 }
 
 /**
- * FTL_RESULTS (ПЭК):
+ * Внутренний сценарий для FTL:
  *  - клик по "Параметры" (data-test-id="parameters-input-trigger"),
  *  - смена оценочной стоимости в input[inputmode="numeric"] на число 10000–10100,
  *  - медленный скролл вниз и обратно вверх,
  *  - клик по кнопке "Найти" (id="add-rfq-button"),
- *  - ожидание 25 секунд (загрузка результатов).
+ *  - ожидание PECOM_FTL_RESULTS_TIMEOUT мс.
  */
-export async function FTL_RESULTS(page: Page): Promise<void> {
+async function applyFtlParametersAndSubmit(page: Page): Promise<void> {
   const paramsTrigger = page.locator(
     `[data-test-id="${REGRESSION_TEST_IDS.PARAMETERS_INPUT_TRIGGER}"]`,
   );
@@ -263,12 +264,39 @@ export async function FTL_RESULTS(page: Page): Promise<void> {
   await expect(addRfqButton).toBeVisible({ timeout: REGRESSION_TIMEOUT });
   await addRfqButton.click();
 
-  await page.waitForTimeout(25000);
+  await page.waitForTimeout(PECOM_FTL_RESULTS_TIMEOUT);
+}
+
+/**
+ * Историческое имя сценария для FTL-страниц.
+ * Можно вызывать напрямую, если мы уже на нужной FTL-странице.
+ */
+export async function FTL_RESULTS(page: Page): Promise<void> {
+  await applyFtlParametersAndSubmit(page);
+}
+
+/**
+ * Открыть FTL-поиск по прямой ссылке и прогнать сценарий изменения
+ * оценочной стоимости + нажатия "Найти".
+ *
+ * После этого страница ждёт PECOM_FTL_RESULTS_TIMEOUT мс,
+ * чтобы успели обновиться результаты.
+ */
+export async function openFtlUrlAndRunSearch(
+  page: Page,
+  url: string,
+): Promise<void> {
+  await page.goto(url, { waitUntil: "domcontentloaded" });
+
+  // Даем странице ожить, подключиться к API и нарисовать форму.
+  await page.waitForTimeout(15000);
+
+  await applyFtlParametersAndSubmit(page);
 }
 
 /**
  * Проверка наличия хотя бы одного логотипа по alt на всей странице.
- * Подходит для случаев, когда логотипов может быть 2-3-5-10 и нам важно просто count > 0.
+ * Подходит для случаев, когда логотипов может быть 2–10 и нам важно просто count > 0.
  */
 export async function expectLogoByAltOnPage(
   page: Page,
@@ -281,4 +309,21 @@ export async function expectLogoByAltOnPage(
     count,
     `Ожидали хотя бы один логотип с alt="${altText}", но не нашли ни одного`,
   ).toBeGreaterThan(0);
+}
+
+/**
+ * Универсальный сценарий для FTL-маршрута на staging:
+ *  - открыть сохранённую ссылку поиска,
+ *  - поменять оценочную стоимость и нажать "Найти",
+ *  - убедиться, что на странице появился логотип нужной ТК.
+ *
+ * Используется и для ПЭК, и для будущих FTL-перевозчиков.
+ */
+export async function runFtlStagingRoute(
+  page: Page,
+  url: string,
+  logoAlt: string,
+): Promise<void> {
+  await openFtlUrlAndRunSearch(page, url);
+  await expectLogoByAltOnPage(page, logoAlt);
 }
