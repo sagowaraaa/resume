@@ -1,36 +1,60 @@
 // tests/service/regression/routes/constants.ts
 
-// --- data-test-id и таймауты для LTL-регресса -----------------------------
+/**
+ * Центральное место конфигурации роутов/перевозчиков для e2e-тестов маршрутов.
+ *
+ * Здесь лежит:
+ *  - общая разметка (data-test-id, таймауты),
+ *  - список городов и LTL-маршрутов,
+ *  - соответствие перевозчиков и alt логотипов,
+ *  - DaData-подсказки для городов,
+ *  - описание FTL-маршрутов (сейчас только ПЭК на staging).
+ *
+ * Правило жизни файла:
+ *  - добавляем/меняем данные только здесь;
+ *  - в спеках и хелперах никаких "магических" строк/URL – всё импортируем отсюда.
+ */
 
-// data-test-id, которые мы используем в LTL-тестах маршрутов
+// ---------------------------------------------------------------------------
+// Общая разметка (data-test-id) и таймауты
+// ---------------------------------------------------------------------------
+
 export const REGRESSION_TEST_IDS = {
-  // Поля маршрута
+  // Поля маршрута LTL "Откуда"/"Куда"
   DESTINATION_INPUT_FROM: "destination-input-from",
   DESTINATION_INPUT_TO: "destination-input-to",
 
-  // Кнопка "Параметры"
+  // Кнопка "Параметры" (общая для LTL/FTL)
   PARAMETERS_INPUT_TRIGGER: "parameters-input-trigger",
 
-  // Вкладка "Объем / вес" в попапе параметров LTL
+  // Вкладка "Объём / вес" в попапе параметров LTL
   LTL_TAB_VOLUME: "ltl-tab-volume",
 
-  // Кнопка "Найти"
+  // Кнопка "Найти" в форме поиска (LTL)
   SEARCH_SUBMIT_BUTTON: "search-submit-button",
 
-  // Карточка тарифа
+  // Карточка тарифа в выдаче (LTL)
   QUOTE_CARD: "quote-card",
 } as const;
 
 export type RegressionTestId =
   (typeof REGRESSION_TEST_IDS)[keyof typeof REGRESSION_TEST_IDS];
 
-// Общий таймаут для ожиданий UI в LTL-регрессе (поля, DaData и т.п.)
+/**
+ * Базовый таймаут ожиданий UI (поля, DaData и т.п.).
+ * 60 секунд — чтобы в CI было чуть запаснее, чем по умолчанию Playwright.
+ */
 export const REGRESSION_TIMEOUT = 60000;
 
-// Таймаут ожидания появления логотипа ТК в выдаче
+/**
+ * Таймаут ожидания появления логотипа ТК в выдаче / на странице.
+ * Используется в expectCarrierLogoVisible, expectLogoByAltOnPage и т.п.
+ */
 export const SEARCH_TIMEOUT = 25000;
 
-// --- Города и маршруты LTL -------------------------------------------------
+// ---------------------------------------------------------------------------
+// Города и LTL-маршруты
+// ---------------------------------------------------------------------------
 
 export type CityName =
   | "Москва"
@@ -47,7 +71,11 @@ export type LtlRoute = {
   to: CityName;
 };
 
-// Базовая матрица маршрутов (Москва, СПб, Казань, НН, Екатеринбург, Новосибирск)
+/**
+ * Базовая матрица LTL-маршрутов, которую гоняем для части перевозчиков.
+ *
+ * Добавить новый маршрут → дописать объект в массив.
+ */
 export const LTL_TEST_ROUTES: readonly LtlRoute[] = [
   { from: "Москва", to: "Санкт-Петербург" },
   { from: "Санкт-Петербург", to: "Москва" },
@@ -59,24 +87,34 @@ export const LTL_TEST_ROUTES: readonly LtlRoute[] = [
   { from: "Москва", to: "Новосибирск" },
 ] as const;
 
-// Отдельный маршрут под проверку КИТ / Возовоз (Новомосковск → Иркутск)
+/**
+ * Отдельный маршрут под проверку КИТ / Возовоз (Новомосковск → Иркутск).
+ */
 export const NOVOMOSKOVSK_IRKUTSK_ROUTE: LtlRoute = {
   from: "Новомосковск",
   to: "Иркутск",
 };
 
-// Отдельный маршрут под массовую проверку логотипов (Москва → Новосибирск)
+/**
+ * Отдельный маршрут под массовую проверку логотипов (Москва → Новосибирск).
+ */
 export const MOSCOW_NOVOSIBIRSK_ROUTE: LtlRoute = {
   from: "Москва",
   to: "Новосибирск",
 };
 
-// --- Перевозчики и логотипы -----------------------------------------------
+// ---------------------------------------------------------------------------
+// Перевозчики и alt логотипов (LTL)
+// ---------------------------------------------------------------------------
 
-// Добавить новую ТК:
-// 1) Добавить запись в CARRIER_LOGO_ALT.
-// 2) Добавить код в LTL_CARRIERS_UNDER_TEST или в отдельные тесты.
-// 3) (Опционально) задать свой набор маршрутов в CARRIER_SPECIFIC_ROUTES.
+/**
+ * Добавить новую ТК (LTL):
+ * 1) Добавить запись сюда с понятным ключом (код перевозчика).
+ * 2) Решить, участвует ли перевозчик в матрице LTL_TEST_ROUTES:
+ *    - если да — добавить ключ в LTL_CARRIERS_UNDER_TEST
+ *      и при необходимости настроить CARRIER_SPECIFIC_ROUTES;
+ *    - если нет — написать отдельный тест в routesProductionTests.spec.ts.
+ */
 export const CARRIER_LOGO_ALT = {
   BSD: "Логотип ТК БСД",
   GLAVTRASSA: "Логотип ТК Главтрасса",
@@ -91,20 +129,24 @@ export const CARRIER_LOGO_ALT = {
 
 export type CarrierCode = keyof typeof CARRIER_LOGO_ALT;
 
-// Специальные маршруты для отдельных перевозчиков.
-// Если записи нет — ТК едет по полному LTL_TEST_ROUTES.
+/**
+ * Специальные маршруты для отдельных перевозчиков.
+ * Если записи нет — ТК едет по полному LTL_TEST_ROUTES.
+ */
 export const CARRIER_SPECIFIC_ROUTES: Partial<
   Record<CarrierCode, readonly LtlRoute[]>
 > = {
   // Вернер возит только из Москвы.
   WERNER: LTL_TEST_ROUTES.filter((route) => route.from === "Москва"),
 
+  // CTSGROUP: Москва → Екатеринбург/Казань/СПб
   CTSGROUP: [
     { from: "Москва", to: "Екатеринбург" },
     { from: "Москва", to: "Казань" },
     { from: "Москва", to: "Санкт-Петербург" },
   ],
 
+  // BSD не ездит в Екатеринбург.
   BSD: [
     { from: "Казань", to: "Санкт-Петербург" },
     { from: "Москва", to: "Казань" },
@@ -113,12 +155,13 @@ export const CARRIER_SPECIFIC_ROUTES: Partial<
 
   // Остальные (MAGISTRALTK, SIBTEHNOTRANS, RTKBAZIS, TKKIT, VOZOVOZ)
   // сейчас не ограничиваем: либо добавим позже, либо проверяем
-  // отдельными тестами по конкретным маршрутам (см. MOSCOW_NOVOSIBIRSK_ROUTE,
-  // NOVOMOSKOVSK_IRKUTSK_ROUTE и т.п.).
+  // отдельными тестами по конкретным маршрутам.
 };
 
-// Основной пул ТК, который проверяем по матрице LTL_TEST_ROUTES.
-// Остальных можно добивать отдельными тестами.
+/**
+ * Основной пул ТК, который проверяем по матрице LTL_TEST_ROUTES.
+ * Остальных можно покрывать отдельными точечными тестами.
+ */
 export const LTL_CARRIERS_UNDER_TEST: CarrierCode[] = [
   "BSD",
   "GLAVTRASSA",
@@ -126,7 +169,9 @@ export const LTL_CARRIERS_UNDER_TEST: CarrierCode[] = [
   "CTSGROUP",
 ];
 
-// Для заданного маршрута вернуть список ТК, которые должны его обслуживать.
+/**
+ * Для заданного маршрута вернуть список ТК, которые должны его обслуживать.
+ */
 export function getCarriersForRoute(route: LtlRoute): CarrierCode[] {
   return LTL_CARRIERS_UNDER_TEST.filter((carrier) => {
     const routesForCarrier =
@@ -138,8 +183,10 @@ export function getCarriersForRoute(route: LtlRoute): CarrierCode[] {
   });
 }
 
-// Отдельный список ТК, которых мы точно видели на маршруте Москва → Новосибирск.
-// Используем для точечной проверки логотипов.
+/**
+ * Отдельный список ТК, которых мы точно видели на маршруте Москва → Новосибирск.
+ * Используем для массовой проверки логотипов.
+ */
 export const MOSCOW_NOVOSIBIRSK_CARRIERS: readonly CarrierCode[] = [
   "GLAVTRASSA",
   "WERNER",
@@ -150,7 +197,9 @@ export const MOSCOW_NOVOSIBIRSK_CARRIERS: readonly CarrierCode[] = [
   "VOZOVOZ",
 ];
 
-// --- Параметры LTL-груза ---------------------------------------------------
+// ---------------------------------------------------------------------------
+/* Параметры LTL-груза */
+// ---------------------------------------------------------------------------
 
 export const LTL_PARAMETERS = {
   volumeM3: 3,
@@ -159,10 +208,14 @@ export const LTL_PARAMETERS = {
   declaredValueMax: 20000,
 } as const;
 
-// --- DaData -----------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// DaData: data-test-id подсказок под города
+// ---------------------------------------------------------------------------
 
-// data-test-id подсказок DaData для городов.
-// Формат: dadata-suggestion-<cityFiasId>
+/**
+ * data-test-id подсказок DaData для городов.
+ * Формат: dadata-suggestion-<cityFiasId>.
+ */
 export const DADATA_TEST_IDS: Record<CityName, string> = {
   Москва: "dadata-suggestion-0c5b2444-70a0-4932-980c-b4dc0d3f02b5",
   "Санкт-Петербург": "dadata-suggestion-c2deb16a-0330-4f05-821f-1d09c93331e6",
@@ -174,18 +227,39 @@ export const DADATA_TEST_IDS: Record<CityName, string> = {
   Новосибирск: "dadata-suggestion-8dea00e3-9aab-4d8e-887c-ef2aaa546456",
 };
 
-// --- FTL pecom.ru (staging, ПЭК) -------------------------------------------
+// ---------------------------------------------------------------------------
+// FTL-маршруты (staging, сейчас только ПЭК)
+// ---------------------------------------------------------------------------
 
-export const PECOM_FTL_LOGO_ALT = "Логотип ТК ПЭК";
-
-export const PECOM_FTL_RESULTS_TIMEOUT = 20000;
-
-export type PecomFtlRouteConfig = {
-  title: string; 
+/**
+ * Общий тип FTL-маршрута, который мы открываем по прямой ссылке.
+ * title — человекочитаемое имя (идёт в название теста),
+ * url   — сохранённая ссылка на поиск (staging).
+ */
+export type FtlRouteConfig = {
+  title: string;
   url: string;
 };
 
-export const PECOM_FTL_STAGING_ROUTES: readonly PecomFtlRouteConfig[] = [
+/**
+ * alt логотипа ПЭК в выдаче.
+ * Если alt изменится в верстке — нужно поправить только эту константу.
+ */
+export const PECOM_FTL_LOGO_ALT = "Логотип ТК ПЭК";
+
+/**
+ * Таймаут ожидания обновления результатов FTL после клика по "Найти".
+ */
+export const PECOM_FTL_RESULTS_TIMEOUT = 25000;
+
+/**
+ * Набор FTL-маршрутов ПЭК на staging.
+ *
+ * Добавить маршрут → дописать объект в массив.
+ * Добавить нового FTL-перевозчика → завести свои
+ *   XYZ_FTL_LOGO_ALT + XYZ_FTL_STAGING_ROUTES: readonly FtlRouteConfig[].
+ */
+export const PECOM_FTL_STAGING_ROUTES: readonly FtlRouteConfig[] = [
   {
     title: "Москва-Санкт-Петербург",
     url: "https://staging.otdo.net/ftl/search/ae93fd54-88ea-4a8c-a732-ad30aa5eaf77",
@@ -243,4 +317,3 @@ export const PECOM_FTL_STAGING_ROUTES: readonly PecomFtlRouteConfig[] = [
     url: "https://staging.otdo.net/ftl/search/1b9f5c63-eadf-4c3b-b9fd-64175920f9a3",
   },
 ] as const;
-
