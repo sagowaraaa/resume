@@ -1,4 +1,4 @@
-name: 1. All smoke tests
+name: 1. All smoke+regression tests
 
 on:
   workflow_dispatch:
@@ -6,11 +6,11 @@ on:
     - cron: "0 5-17/2 * * *"
 
 env:
-  TEST_NAME: "All smoke tests"
+  TEST_NAME: "All smoke+regression tests"
   LOG_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
 jobs:
-  all-smoke-tests:
+  all-smoke-regression-tests:
     runs-on: ubuntu-latest
 
     steps:
