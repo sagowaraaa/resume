@@ -14,15 +14,13 @@ import {
 } from "./constants";
 
 export async function openStagingAdminLoginPage(page: Page) {
-  return page.goto(ADMIN_URL, {
-    waitUntil: "domcontentloaded",
-  });
+  await page.goto(ADMIN_URL, { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(20000);
 }
 
 export async function openDemoAdminLoginPage(page: Page) {
-  return page.goto(DEMO_ADMIN_URL, {
-    waitUntil: "domcontentloaded",
-  });
+  await page.goto(DEMO_ADMIN_URL, { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(20000);
 }
 
 export async function loginAsDemotrans(page: Page) {
