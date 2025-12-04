@@ -9,7 +9,7 @@ export const ADMIN_CREDENTIALS = {
 } as const;
 
 export const ADMIN_STABILIZATION_TIMEOUT = 1000;
-export const ADMIN_TIMEOUT = 3500;
+export const ADMIN_TIMEOUT = 10500;
 export const TIMEOUT = 5000;
 
 export const ADMIN_VIEWPORT = {

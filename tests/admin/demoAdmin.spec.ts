@@ -17,7 +17,7 @@ import {
   openDemoAdminLoginPage,
 } from "./helpers";
 
-test.describe.serial("Admin: staging", () => {
+test.describe("Admin: demo", () => {
   test.beforeEach(async ({ page }) => {
     const response = await openDemoAdminLoginPage(page);
 

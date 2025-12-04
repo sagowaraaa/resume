@@ -3,12 +3,12 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./tests",
 
-  fullyParallel: false,
+  fullyParallel: true,
   forbidOnly: !!process.env.CI,
 
   retries: process.env.CI ? 3 : 3,
 
-  workers: process.env.CI ? 7 : 7,
+  workers: process.env.CI ? 3 : 3,
 
   reporter: [
     ["list"],

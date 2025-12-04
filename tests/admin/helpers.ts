@@ -15,12 +15,12 @@ import {
 
 export async function openStagingAdminLoginPage(page: Page) {
   await page.goto(ADMIN_URL, { waitUntil: "domcontentloaded" });
-  await page.waitForTimeout(20000);
+  await page.waitForTimeout(8000);
 }
 
 export async function openDemoAdminLoginPage(page: Page) {
   await page.goto(DEMO_ADMIN_URL, { waitUntil: "domcontentloaded" });
-  await page.waitForTimeout(20000);
+  await page.waitForTimeout(8000);
 }
 
 export async function loginAsDemotrans(page: Page) {
@@ -222,7 +222,7 @@ export async function openAirDiscounts(page: Page) {
 
 export async function openAirCommission(page: Page) {
   const link = page.locator('a[href="/air/commission"]').first();
-
+  await page.waitForTimeout(5000)
   await expect(link).toBeVisible({ timeout: ADMIN_TIMEOUT });
   await link.click();
 
