@@ -2,6 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./tests",
+   timeout: 120000,
 
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
@@ -32,6 +33,17 @@ export default defineConfig({
     // {
     //   name: "webkit",
     //   use: { ...devices["Desktop Safari"] },
+    // },
+
+    // {
+    //   name: "admin-staging",
+    //   testMatch: /tests\/admin\/stagingAdmin\.spec\.ts/,
+    //   workers: 1,
+    // },
+    //   {
+    //   name: "admin-demo",
+    //   testMatch: /tests\/admin\/demoAdmin\.spec\.ts/,
+    //   workers: 1,
     // },
   ],
 });

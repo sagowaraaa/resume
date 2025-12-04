@@ -12,11 +12,6 @@ export const ADMIN_STABILIZATION_TIMEOUT = 1000;
 export const ADMIN_TIMEOUT = 10500;
 export const TIMEOUT = 5000;
 
-export const ADMIN_VIEWPORT = {
-  width: 1920,
-  height: 1080,
-};
-
 export const LOGIN_SELECTORS = {
   INPUT: '[data-slot="input"]',
   SUBMIT_BUTTON: 'button[type="submit"]',

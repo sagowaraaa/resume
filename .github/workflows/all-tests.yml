@@ -48,11 +48,8 @@ jobs:
 
       - name: Run smoke + admin regression tests (chromium)
         run: |
-          npx playwright test \
-            tests/smoke/smoke.spec.ts \
-            tests/admin/stagingAdmin.spec.ts \
-            tests/admin/demoAdmin.spec.ts \
-            --project=chromium
+         npm run test:smoke:all
+         npm run test:admin
 
       - name: Generate Allure report
         if: always()
