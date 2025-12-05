@@ -37,40 +37,39 @@ test.describe("Admin: staging", () => {
     await adminContext.close();
   });
 
-  // ------------------------------------------------------------------
-  // ТЕСТЫ СО СКИДКАМИ ВРЕМЕННО ОТКЛЮЧЕНЫ
-  // Раскомментить, когда Юра поправит баг со скидками:
-  // https://yougile.com/team/8f82a86a59e5/OTD-595
-  // ------------------------------------------------------------------
-  /*
+  // пока только базовые скидки и комиссии
+  // ---------- LTL скидки ----------
+
   test("set LTL discounts and assert it", async () => {
     await openLtlDiscounts(adminPage);
     await setBaseDiscount(adminPage, "25", "5001");
     await adminPage.reload();
     await expectBaseDiscountValues(adminPage, "25", "5001");
-  });
-
-  test("delete LTL discounts and assert it", async () => {
-    await openLtlDiscounts(adminPage);
     await setBaseDiscount(adminPage, "0", "0");
     await adminPage.reload();
-    await expectBaseDiscountValues(adminPage, "0", "0");
   });
+
+  // ---------- FTL скидки ----------
 
   test("set FTL discounts and assert it", async () => {
     await openFtlDiscounts(adminPage);
     await setBaseDiscount(adminPage, "25", "5001");
     await adminPage.reload();
     await expectBaseDiscountValues(adminPage, "25", "5001");
+    await setBaseDiscount(adminPage, "0", "0");
+    await adminPage.reload();
   });
+
+    // ---------- AIR скидки ----------
 
   test("set AIR discounts and assert it", async () => {
     await openAirDiscounts(adminPage);
     await setBaseDiscount(adminPage, "25", "5001");
     await adminPage.reload();
     await expectBaseDiscountValues(adminPage, "25", "5001");
+    await setBaseDiscount(adminPage, "0", "0");
+    await adminPage.reload();
   });
-  */
 
   // ---------- LTL комиссии ----------
 
@@ -84,10 +83,6 @@ test.describe("Admin: staging", () => {
     await expectCommissionValue(adminPage, "15");
   });
 
-  // test("return LTL commission back to 15", async () => {
-  //   await openLtlCommission(adminPage);
-  // });
-
   // ---------- FTL комиссии ----------
 
   test("set FTL commissions and assert it", async () => {
@@ -100,11 +95,6 @@ test.describe("Admin: staging", () => {
     await expectCommissionValue(adminPage, "15");
   });
 
-  // test("return FTL commission back to 15", async () => {
-  //   await openFtlCommission(adminPage);
-
-  // });
-
   // ---------- AIR комиссии ----------
 
   test("set AIR commissions and assert it", async () => {
@@ -116,9 +106,4 @@ test.describe("Admin: staging", () => {
     await adminPage.reload();
     await expectCommissionValue(adminPage, "15");
   });
-
-  // test("commissions AIR persist (back to 15)", async () => {
-  //   await openAirCommission(adminPage);
-
-  // });
 });
