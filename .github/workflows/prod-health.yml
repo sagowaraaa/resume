@@ -3,12 +3,12 @@ name: 10. Prod health monitoring
 on:
   workflow_dispatch:
   schedule:
-  
+
     - cron: "0 */3 * * *"
     - cron: "30 1-23/3 * * *"
 
 env:
-  TEST_NAME: "Prod health – ключевые страницы"
+  TEST_NAME: "Prod health monitoring"
   LOG_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
 jobs:
