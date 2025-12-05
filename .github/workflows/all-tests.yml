@@ -1,4 +1,4 @@
-name: 1. All smoke+regression tests
+name: 1. All smoke+regression+routes+monitoring tests
 
 on:
   workflow_dispatch:
@@ -6,7 +6,7 @@ on:
     - cron: "10 5-17/3 * * *"
 
 env:
-  TEST_NAME: "All smoke+regression tests"
+  TEST_NAME: "All smoke+regression+routes+monitoring tests"
   LOG_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
 jobs:
@@ -46,10 +46,13 @@ jobs:
             -d chat_id="${TELEGRAM_CHAT_ID}" \
             -d text="${TEXT}"
 
-      - name: Run smoke + admin regression tests (chromium)
+      - name: Run ALL test suites (smoke, admin, routes, monitoring)
         run: |
-         npm run test:smoke:all
-         npm run test:admin
+          npm run test:smoke:all
+          npm run test:admin
+          npm run test:routes:staging
+          npm run test:routes:production
+          npm run test:prod:health
 
       - name: Generate Allure report
         if: always()
@@ -89,8 +92,6 @@ jobs:
           STATUS: ${{ steps.ci_status.outputs.status }}
           TEST_NAME: ${{ env.TEST_NAME }}
         run: |
-          SUMMARY="$(node scripts/ci-failed-tests-summary.js || echo '')"
-
           EMOJI="❓"
           if [ "$STATUS" = "SUCCESS" ]; then
             EMOJI="✅"
@@ -102,11 +103,7 @@ jobs:
 
           CAPTION="${EMOJI} ${TEST_NAME}: ${STATUS}"
 
-          if [ -n "$SUMMARY" ]; then
-            CAPTION="${CAPTION}"$'\n\n'"${SUMMARY}"
-          fi
-
           curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
             -F chat_id="${TELEGRAM_CHAT_ID}" \
             -F document="@allure-report.zip" \
-            -F caption="$CAPTION"
+            -F caption="${CAPTION}"
