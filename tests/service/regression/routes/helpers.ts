@@ -48,7 +48,7 @@ function getRandomInt(min: number, max: number): number {
 async function selectCityFromDadata(
   page: Page,
   inputTestId: string,
-  city: CityName,
+  city: CityName
 ): Promise<void> {
   const field = page.locator(`[data-test-id="${inputTestId}"]`);
 
@@ -75,18 +75,18 @@ async function selectCityFromDadata(
  */
 export async function fillRouteWithDadata(
   page: Page,
-  route: LtlRoute,
+  route: LtlRoute
 ): Promise<void> {
   await selectCityFromDadata(
     page,
     REGRESSION_TEST_IDS.DESTINATION_INPUT_FROM,
-    route.from,
+    route.from
   );
 
   await selectCityFromDadata(
     page,
     REGRESSION_TEST_IDS.DESTINATION_INPUT_TO,
-    route.to,
+    route.to
   );
 }
 
@@ -96,17 +96,17 @@ export async function fillRouteWithDadata(
  * чтобы успела прогрузиться выдача.
  */
 export async function setLtlParametersAndStartSearch(
-  page: Page,
+  page: Page
 ): Promise<void> {
   const paramsTrigger = page.locator(
-    `[data-test-id="${REGRESSION_TEST_IDS.PARAMETERS_INPUT_TRIGGER}"]`,
+    `[data-test-id="${REGRESSION_TEST_IDS.PARAMETERS_INPUT_TRIGGER}"]`
   );
 
   await expect(paramsTrigger).toBeVisible({ timeout: REGRESSION_TIMEOUT });
   await paramsTrigger.click();
 
   const tabVolume = page.locator(
-    `[data-test-id="${REGRESSION_TEST_IDS.LTL_TAB_VOLUME}"]`,
+    `[data-test-id="${REGRESSION_TEST_IDS.LTL_TAB_VOLUME}"]`
   );
   await expect(tabVolume).toBeVisible({ timeout: REGRESSION_TIMEOUT });
   await tabVolume.click();
@@ -127,14 +127,14 @@ export async function setLtlParametersAndStartSearch(
   // Используем рандом в заданном диапазоне, чтобы не забивать кэш одним значением.
   const declaredValue = getRandomInt(
     LTL_PARAMETERS.declaredValueMin,
-    LTL_PARAMETERS.declaredValueMax,
+    LTL_PARAMETERS.declaredValueMax
   );
   await numericInput.fill(declaredValue.toString());
 
   await smallScrollDownAndUp(page);
 
   const searchButton = page.locator(
-    `[data-test-id="${REGRESSION_TEST_IDS.SEARCH_SUBMIT_BUTTON}"]`,
+    `[data-test-id="${REGRESSION_TEST_IDS.SEARCH_SUBMIT_BUTTON}"]`
   );
   await expect(searchButton).toBeVisible({ timeout: REGRESSION_TIMEOUT });
   await searchButton.click();
@@ -148,7 +148,7 @@ export async function setLtlParametersAndStartSearch(
  */
 function getCarrierLogosLocator(page: Page, altText: string) {
   return page.locator(
-    `[data-test-id="${REGRESSION_TEST_IDS.QUOTE_CARD}"] img[alt="${altText}"]`,
+    `[data-test-id="${REGRESSION_TEST_IDS.QUOTE_CARD}"] img[alt="${altText}"]`
   );
 }
 
@@ -158,14 +158,14 @@ function getCarrierLogosLocator(page: Page, altText: string) {
  */
 export async function expectCarrierLogoVisible(
   page: Page,
-  altText: string,
+  altText: string
 ): Promise<void> {
   const logos = getCarrierLogosLocator(page, altText);
   const count = await logos.count();
 
   await expect(
     count,
-    `Ожидали хотя бы один логотип в карточках выдачи с alt="${altText}", но не нашли ни одного`,
+    `Ожидали хотя бы один логотип в карточках выдачи с alt="${altText}", но не нашли ни одного`
   ).toBeGreaterThan(0);
 
   for (let i = 0; i < count; i++) {
@@ -175,7 +175,7 @@ export async function expectCarrierLogoVisible(
     await logo.scrollIntoViewIfNeeded();
     await expect(
       logo,
-      `Логотип №${i + 1} с alt="${altText}" в карточке выдачи не виден`,
+      `Логотип №${i + 1} с alt="${altText}" в карточке выдачи не виден`
     ).toBeVisible({ timeout: SEARCH_TIMEOUT });
   }
 }
@@ -193,7 +193,7 @@ export async function expectCarrierLogoVisible(
 export async function searchLtlForRouteAndExpectLogo(
   page: Page,
   route: LtlRoute,
-  altText: string,
+  altText: string
 ): Promise<void> {
   const attempt = async (): Promise<boolean> => {
     await fillRouteWithDadata(page, route);
@@ -214,7 +214,7 @@ export async function searchLtlForRouteAndExpectLogo(
 
   if (!found) {
     throw new Error(
-      `Не нашли ни одного логотипа с alt="${altText}" для маршрута после двух попыток`,
+      `Не нашли ни одного логотипа с alt="${altText}" для маршрута после двух попыток`
     );
   }
 
@@ -247,7 +247,7 @@ async function slowScrollDownAndUp(page: Page): Promise<void> {
  */
 async function applyFtlParametersAndSubmit(page: Page): Promise<void> {
   const paramsTrigger = page.locator(
-    `[data-test-id="${REGRESSION_TEST_IDS.PARAMETERS_INPUT_TRIGGER}"]`,
+    `[data-test-id="${REGRESSION_TEST_IDS.PARAMETERS_INPUT_TRIGGER}"]`
   );
   await expect(paramsTrigger).toBeVisible({ timeout: REGRESSION_TIMEOUT });
   await paramsTrigger.click();
@@ -284,12 +284,16 @@ export async function FTL_RESULTS(page: Page): Promise<void> {
  */
 export async function openFtlUrlAndRunSearch(
   page: Page,
-  url: string,
+  url: string
 ): Promise<void> {
   await page.goto(url, { waitUntil: "domcontentloaded" });
 
   // Даем странице ожить, подключиться к API и нарисовать форму.
   await page.waitForTimeout(15000);
+  const refreshButton = page.getByRole("button", { name: "Обновить" });
+  await expect(refreshButton).toBeVisible({ timeout: REGRESSION_TIMEOUT });
+  await refreshButton.click();
+  await page.waitForTimeout(20000);
 
   await applyFtlParametersAndSubmit(page);
 }
@@ -300,14 +304,14 @@ export async function openFtlUrlAndRunSearch(
  */
 export async function expectLogoByAltOnPage(
   page: Page,
-  altText: string,
+  altText: string
 ): Promise<void> {
   const logos = page.locator(`img[alt="${altText}"]`);
   const count = await logos.count();
 
   await expect(
     count,
-    `Ожидали хотя бы один логотип с alt="${altText}", но не нашли ни одного`,
+    `Ожидали хотя бы один логотип с alt="${altText}", но не нашли ни одного`
   ).toBeGreaterThan(0);
 }
 
@@ -322,7 +326,7 @@ export async function expectLogoByAltOnPage(
 export async function runFtlStagingRoute(
   page: Page,
   url: string,
-  logoAlt: string,
+  logoAlt: string
 ): Promise<void> {
   await openFtlUrlAndRunSearch(page, url);
   await expectLogoByAltOnPage(page, logoAlt);
