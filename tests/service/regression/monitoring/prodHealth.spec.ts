@@ -8,7 +8,6 @@ test.describe("PROD monitoring: ключевые страницы OTDO", () => {
   test.describe.configure({ timeout: 120000, mode: "parallel" });
 
   for (const config of PROD_MONITORED_URLS) {
-    // В title сразу шьём и человекочитаемое имя, и URL.
     const testTitle = `${config.name}: ${config.url}`;
 
     test(testTitle, async ({ page }) => {
