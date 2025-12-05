@@ -98,6 +98,8 @@ jobs:
           STATUS: ${{ steps.ci_status.outputs.status }}
           TEST_NAME: ${{ env.TEST_NAME }}
         run: |
+          SUMMARY="$(node scripts/ci-failed-tests-summary.js || echo '')"
+
           EMOJI="❓"
           if [ "$STATUS" = "SUCCESS" ]; then
             EMOJI="✅"
@@ -109,7 +111,11 @@ jobs:
 
           CAPTION="${EMOJI} ${TEST_NAME}: ${STATUS}"
 
+          if [ -n "$SUMMARY" ]; then
+            CAPTION="${CAPTION}"$'\n\n'"${SUMMARY}"
+          fi
+
           curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
             -F chat_id="${TELEGRAM_CHAT_ID}" \
             -F document="@allure-report.zip" \
-            -F caption="${CAPTION}"
+            -F caption="$CAPTION"

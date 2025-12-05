@@ -99,7 +99,7 @@ jobs:
           STATUS: ${{ steps.ci_status.outputs.status }}
           TEST_NAME: ${{ env.TEST_NAME }}
         run: |
-          SUMMARY="$(node scripts/ltl-failed-tests-summary.js || echo '')"
+          SUMMARY="$(node scripts/ci-failed-tests-summary.js || echo '')"
 
           EMOJI="❓"
           if [ "$STATUS" = "SUCCESS" ]; then

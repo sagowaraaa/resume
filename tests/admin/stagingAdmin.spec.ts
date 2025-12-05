@@ -30,7 +30,7 @@ test.describe("Admin: staging", () => {
   });
 
   test.afterEach(async () => {
-    await adminPage.waitForTimeout(10000);
+    await adminPage.waitForTimeout(60000);
   });
 
   test.afterAll(async () => {
