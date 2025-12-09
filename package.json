@@ -35,7 +35,9 @@
   "devDependencies": {
     "@playwright/test": "^1.56.1",
     "@types/node": "^24.10.1",
+    "@types/xlsx": "^0.0.35",
     "allure-commandline": "^2.29.0",
-    "allure-playwright": "^3.4.2"
+    "allure-playwright": "^3.4.2",
+    "xlsx": "^0.18.5"
   }
 }

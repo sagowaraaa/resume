@@ -1,4 +1,5 @@
 name: 7.Admin tests - demo regression
+
 on:
   workflow_dispatch:
 
