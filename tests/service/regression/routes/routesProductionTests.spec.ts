@@ -83,12 +83,9 @@ test.describe("LTL: маршруты и логотипы ТК (production)", () 
       for (const carrier of carriersForRoute) {
         const altText = CARRIER_LOGO_ALT[carrier];
 
-        await test.step(
-          `Проверка логотипа ${carrier} для маршрута ${title}`,
-          async () => {
-            await expectCarrierLogoVisible(page, altText);
-          },
-        );
+        await test.step(`Проверка логотипа ${carrier} для маршрута ${title}`, async () => {
+          await expectCarrierLogoVisible(page, altText);
+        });
       }
     });
   });
@@ -97,66 +94,61 @@ test.describe("LTL: маршруты и логотипы ТК (production)", () 
   // Отдельный маршрут: Новомосковск → Иркутск (КИТ и Возовоз)
   // -------------------------------------------------------------------------
 
-  test(
-    "Маршрут: Новомосковск → Иркутск (ТК КИТ и ТК Возовоз) [production]",
-    async ({ page }) => {
-      const title = "Новомосковск → Иркутск";
+  test("Маршрут: Новомосковск → Иркутск (ТК КИТ и ТК Возовоз) [production]", async ({
+    page,
+  }) => {
+    const title = "Новомосковск → Иркутск";
 
-      await openProductionRoot(page);
+    await openProductionRoot(page);
 
-      await test.step(`Поиск LTL по маршруту ${title}`, async () => {
-        // Берём КИТ как primary-перевозчика, чтобы дождаться появления карточек.
-        await searchLtlForRouteAndExpectLogo(
-          page,
-          NOVOMOSKOVSK_IRKUTSK_ROUTE,
-          CARRIER_LOGO_ALT.TKKIT,
-        );
-      });
+    await test.step(`Поиск LTL по маршруту ${title}`, async () => {
+      // Берём КИТ как primary-перевозчика, чтобы дождаться появления карточек.
+      await searchLtlForRouteAndExpectLogo(
+        page,
+        NOVOMOSKOVSK_IRKUTSK_ROUTE,
+        CARRIER_LOGO_ALT.TKKIT
+      );
+    });
 
-      await test.step("Проверка логотипа ТК КИТ", async () => {
-        await expectCarrierLogoVisible(page, CARRIER_LOGO_ALT.TKKIT);
-      });
+    await test.step("Проверка логотипа ТК КИТ", async () => {
+      await expectCarrierLogoVisible(page, CARRIER_LOGO_ALT.TKKIT);
+    });
 
-      await test.step("Проверка логотипа ТК Возовоз", async () => {
-        await expectCarrierLogoVisible(page, CARRIER_LOGO_ALT.VOZOVOZ);
-      });
-    },
-  );
+    await test.step("Проверка логотипа ТК Возовоз", async () => {
+      await expectCarrierLogoVisible(page, CARRIER_LOGO_ALT.VOZOVOZ);
+    });
+  });
 
   // -------------------------------------------------------------------------
   // Отдельный маршрут: Москва → Новосибирск (массовая проверка логотипов)
   // -------------------------------------------------------------------------
 
-  test(
-    "Маршрут: Москва → Новосибирск (массовая проверка логотипов) [production]",
-    async ({ page }) => {
-      const title = "Москва → Новосибирск";
+  test("Маршрут: Москва → Новосибирск (массовая проверка логотипов) [production]", async ({
+    page,
+  }) => {
+    const title = "Москва → Новосибирск";
 
-      await openProductionRoot(page);
+    await openProductionRoot(page);
 
-      const primaryCarrier = MOSCOW_NOVOSIBIRSK_CARRIERS[0];
-      const primaryAlt = CARRIER_LOGO_ALT[primaryCarrier];
+    const primaryCarrier = MOSCOW_NOVOSIBIRSK_CARRIERS[0];
+    const primaryAlt = CARRIER_LOGO_ALT[primaryCarrier];
 
-      await test.step(`Поиск LTL по маршруту ${title}`, async () => {
-        await searchLtlForRouteAndExpectLogo(
-          page,
-          MOSCOW_NOVOSIBIRSK_ROUTE,
-          primaryAlt,
-        );
+    await test.step(`Поиск LTL по маршруту ${title}`, async () => {
+      await searchLtlForRouteAndExpectLogo(
+        page,
+        MOSCOW_NOVOSIBIRSK_ROUTE,
+        primaryAlt
+      );
+    });
+
+    for (const carrier of MOSCOW_NOVOSIBIRSK_CARRIERS) {
+      const altText = CARRIER_LOGO_ALT[carrier];
+
+      await test.step(`Проверка логотипа ${carrier} для маршрута ${title}`, async () => {
+        await expectCarrierLogoVisible(page, altText);
       });
-
-      for (const carrier of MOSCOW_NOVOSIBIRSK_CARRIERS) {
-        const altText = CARRIER_LOGO_ALT[carrier];
-
-        await test.step(
-          `Проверка логотипа ${carrier} для маршрута ${title}`,
-          async () => {
-            await expectCarrierLogoVisible(page, altText);
-          },
-        );
-      }
-    },
-  );
+    }
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -199,8 +191,7 @@ async function disableJivo(page: Page) {
         }
       `;
       document.documentElement.appendChild(style);
-    } catch {
-    }
+    } catch {}
   });
 }
 
@@ -210,18 +201,15 @@ async function acceptCookiesIfPresent(page: Page) {
     if (await cookieButton.isVisible()) {
       await cookieButton.click();
     }
-  } catch {
-  }
+  } catch {}
 }
 
 async function fillFtlRoute(page: Page, from: string, to: string) {
-
   const fromInput = page.locator("#departureData");
   await expect(fromInput, '"Откуда" не видно').toBeVisible();
   await fromInput.click();
   await fromInput.fill(from);
   await page.getByText(from, { exact: false }).first().click();
-
 
   const toInput = page.locator("#arrivalData");
   await expect(toInput, '"Куда" не видно').toBeVisible();
@@ -266,11 +254,7 @@ async function setFtlParams15tTent(page: Page) {
   await applyButton.click({ force: true });
 }
 
-async function expectCleverCardVisible(
-  page: Page,
-  from: string,
-  to: string,
-) {
+async function expectCleverCardVisible(page: Page, from: string, to: string) {
   const cleverCard = page
     .locator('[data-test-id="quote-card"]')
     .filter({
@@ -280,7 +264,7 @@ async function expectCleverCardVisible(
 
   await expect(
     cleverCard,
-    `Для маршрута ${from} → ${to} карточка "КЛЕВЕР ЛОГИСТИК" не найдена`,
+    `Для маршрута ${from} → ${to} карточка "КЛЕВЕР ЛОГИСТИК" не найдена`
   ).toBeVisible({ timeout: 30000 });
 }
 
@@ -310,6 +294,7 @@ async function runCleverFtlScenario(page: Page, row: FtlTariffRow) {
 
 test.describe("@ftl @excel @carriers @clever (production)", () => {
   test.describe.configure({ timeout: 120_000, mode: "parallel" });
+  test.use({ viewport: { width: 1920, height: 1080 } });
 
   test.beforeEach(async ({ page }) => {
     await disableJivo(page);
@@ -323,7 +308,6 @@ test.describe("@ftl @excel @carriers @clever (production)", () => {
     });
   }
 });
-
 
 test.afterEach(async ({ page }) => {
   await page.waitForTimeout(60000);
