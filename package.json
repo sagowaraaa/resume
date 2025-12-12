@@ -18,7 +18,7 @@
     "test:smoke:all:report": "npm run test:smoke:all && npm run allure:generate && npm run allure:open --project=chromium --workers=1",
     "test:routes:staging": "npx playwright test tests/service/regression/routes/routesStagingTests.spec.ts --project=chromium --workers=2",
     "test:routes:production": "playwright test tests/service/regression/routes/routesProductionTests.spec.ts --project=chromium --workers=2",
-    "test:prod:health": "playwright test tests/service/monitoring/prodHealth.spec.ts --project=chromium  --workers=8"
+    "test:prod:health": "playwright test tests/service/monitoring/prodHealth.spec.ts --project=chromium  --workers=3"
   },
   "repository": {
     "type": "git",
