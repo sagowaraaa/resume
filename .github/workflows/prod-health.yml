@@ -3,7 +3,6 @@ name: 10. Prod health monitoring
 on:
   workflow_dispatch:
   schedule:
-
     - cron: "0 */3 * * *"
     - cron: "30 1-23/3 * * *"
 
@@ -39,27 +38,22 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps
 
-      - name: Notify start in Telegram
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          TEST_NAME: ${{ env.TEST_NAME }}
-          LOG_URL: ${{ env.LOG_URL }}
-        run: |
-          TEXT="Start test: ${TEST_NAME}%0ARun: ${LOG_URL}"
-          curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
-            -d chat_id="${TELEGRAM_CHAT_ID}" \
-            -d text="${TEXT}"
-
       - name: Run prod health tests (chromium)
         run: npm run test:prod:health
 
-      - name: Generate Allure report
+      - name: Compute CI status
         if: always()
+        id: ci_status
+        run: |
+          STATUS=$(node scripts/ci-status.js)
+          echo "status=$STATUS" >> "$GITHUB_OUTPUT"
+
+      - name: Generate Allure report
+        if: always() && (steps.ci_status.outputs.status == 'UNSTABLE' || steps.ci_status.outputs.status == 'FAILURE')
         run: npm run allure:generate
 
       - name: Add local helper scripts
-        if: always()
+        if: always() && (steps.ci_status.outputs.status == 'UNSTABLE' || steps.ci_status.outputs.status == 'FAILURE')
         run: |
           mkdir -p allure-report
 
@@ -79,43 +73,35 @@ jobs:
           chmod +x allure-report/ubuntu-allure.sh
 
       - name: Upload Allure report
-        if: always()
+        if: always() && (steps.ci_status.outputs.status == 'UNSTABLE' || steps.ci_status.outputs.status == 'FAILURE')
         uses: actions/upload-artifact@v4
         with:
           name: allure-report-prod-health
           path: allure-report
 
       - name: Zip Allure report
-        if: always()
+        if: always() && (steps.ci_status.outputs.status == 'UNSTABLE' || steps.ci_status.outputs.status == 'FAILURE')
         run: zip -r allure-report.zip allure-report
 
-      - name: Compute CI status
-        if: always()
-        id: ci_status
-        run: |
-          STATUS=$(node scripts/ci-status.js)
-          echo "status=$STATUS" >> "$GITHUB_OUTPUT"
-
-      - name: Send report to Telegram
-        if: always()
+      - name: Send report to Telegram (only unstable/failure)
+        if: always() && (steps.ci_status.outputs.status == 'UNSTABLE' || steps.ci_status.outputs.status == 'FAILURE')
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           STATUS: ${{ steps.ci_status.outputs.status }}
           TEST_NAME: ${{ env.TEST_NAME }}
+          LOG_URL: ${{ env.LOG_URL }}
         run: |
           SUMMARY="$(node scripts/ci-failed-tests-summary.js || echo '')"
 
           EMOJI="❓"
-          if [ "$STATUS" = "SUCCESS" ]; then
-            EMOJI="✅"
-          elif [ "$STATUS" = "UNSTABLE" ]; then
+          if [ "$STATUS" = "UNSTABLE" ]; then
             EMOJI="⚠️"
           elif [ "$STATUS" = "FAILURE" ]; then
             EMOJI="💥"
           fi
 
-          CAPTION="${EMOJI} ${TEST_NAME}: ${STATUS}"
+          CAPTION="${EMOJI} ${TEST_NAME}: ${STATUS}"$'\n'"Run: ${LOG_URL}"
 
           if [ -n "$SUMMARY" ]; then
             CAPTION="${CAPTION}"$'\n\n'"${SUMMARY}"
