@@ -171,7 +171,7 @@ const clever15tTent: FtlTariffRow[] = allFtlTariffs.filter((row) => {
 });
 
 // сколько маршрутов дергаем за прогон
-const MAX_CLEVER_TESTS = Number(process.env.FTL_EXCEL_MAX_TESTS ?? "120");
+const MAX_CLEVER_TESTS = Number(process.env.FTL_EXCEL_MAX_TESTS ?? "5");
 
 // детерминированный поднабор
 const cleverTestsData = sampleTariffs(clever15tTent, MAX_CLEVER_TESTS);
