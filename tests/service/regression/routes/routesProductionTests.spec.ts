@@ -52,6 +52,7 @@ const BASE_URL = process.env.OTDO_BASE_URL ?? "https://ot.do";
 
 test.describe("LTL: маршруты и логотипы ТК (production)", () => {
   test.describe.configure({ timeout: 180000, mode: "parallel" });
+  test.use({ viewport: { width: 1920, height: 1080 } });
 
   // -------------------------------------------------------------------------
   // Базовая матрица маршрутов (Москва, СПб, Казань, НН, Екатеринбург, Новосиб)
