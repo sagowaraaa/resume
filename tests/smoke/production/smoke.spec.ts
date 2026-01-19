@@ -1,3 +1,5 @@
+// test-case: https://disk.360.yandex.ru/edit/d/dYP28lbER5EDknfgho9m1iPegnqahzm72s0qoIz-cKg6X2pZZlJGUnF6QQ?source=docs
+
 import { test, expect } from "@playwright/test";
 
 const BASE_URL = "https://ot.do/";
