@@ -4,21 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "playwright test",
-    "test:smoke:demo": "playwright test tests/smoke/smoke.spec.ts -g \"Smoke: demo environment\" --project=chromium",
-    "test:smoke:staging": "playwright test tests/smoke/smoke.spec.ts -g \"Smoke: staging environment\" --project=chromium",
-    "test:smoke:production": "playwright test tests/smoke/smoke.spec.ts -g \"Smoke: production environment\" --project=chromium",
-    "test:smoke:all": "playwright test tests/smoke/smoke.spec.ts --project=chromium",
-    "test:admin": "playwright test tests/admin/stagingAdmin.spec.ts tests/admin/demoAdmin.spec.ts --project=chromium --workers=1",
-    "allure:generate": "npx allure generate allure-results --clean -o allure-report",
-    "allure:open": "npx allure open allure-report",
-    "test:smoke:demo:report": "npm run test:smoke:demo && npm run allure:generate && npm run allure:open",
-    "test:smoke:staging:report": "npm run test:smoke:staging && npm run allure:generate && npm run allure:open",
-    "test:smoke:production:report": "npm run test:smoke:production && npm run allure:generate && npm run allure:open",
-    "test:smoke:all:report": "npm run test:smoke:all && npm run allure:generate && npm run allure:open --project=chromium --workers=1",
-    "test:routes:staging": "npx playwright test tests/service/regression/routes/routesStagingTests.spec.ts --project=chromium --workers=2",
-    "test:routes:production": "playwright test tests/service/regression/routes/routesProductionTests.spec.ts --project=chromium --workers=2",
-    "test:prod:health": "playwright test tests/service/monitoring/prodHealth.spec.ts --project=chromium  --workers=3"
+    "test:prod:health": "playwright test tests/service/monitoring/prodHealth.spec.ts --project=chromium  --workers=3",
+    "test:prod:smoke": "playwright test tests/smoke/production/smoke.spec.ts --project=chromium --workers=3"
   },
   "repository": {
     "type": "git",
