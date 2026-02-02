@@ -32,7 +32,7 @@ test.describe("OT.DO — Regression — Production", () => {
       await expectSelectedCityVisible(page, TEST_IDS.TO_TRIGGER, "Санкт-Петербург");
     });
 
-       await test.step("Параметры: заполнить 20-20-20-20 и применить", async () => {
+       await test.step("Параметры: заполнить и применить", async () => {
       const dialog = await openParameters(page);
       await fillParams(dialog);
       await applyParameters(dialog);
