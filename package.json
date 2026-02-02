@@ -20,11 +20,12 @@
   },
   "homepage": "https://github.com/otdo-project/otdo-web-e2e#readme",
   "devDependencies": {
-    "@playwright/test": "^1.56.1",
+    "@playwright/test": "^1.58.0",
     "@types/node": "^24.10.1",
     "@types/xlsx": "^0.0.35",
     "allure-commandline": "^2.29.0",
     "allure-playwright": "^3.4.2",
+    "lighthouse": "^12.8.2",
     "xlsx": "^0.18.5"
   }
 }
