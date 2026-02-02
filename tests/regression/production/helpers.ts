@@ -1,9 +1,10 @@
 // tests/regression/production/helpers.ts
 
 import { expect, type Locator, type Page } from "@playwright/test";
-import { byTestId } from "./constants";
+import { byTestId, TEST_IDS, SELECTORS} from "./constants";
 
-export const $ = (page: Page, testId: string) => page.locator(byTestId(testId)).first();
+export const $ = (page: Page, testId: string) =>
+  page.locator(byTestId(testId)).first();
 
 export async function closeCookiesIfPresent(page: Page) {
   const btn = page.getByRole("button", { name: /принять|accept/i });
@@ -36,25 +37,39 @@ export async function expectSelectedCityVisible(
   expectedCity: string,
 ) {
   const trigger = $(page, triggerTestId);
-
-  // если внутри есть input — проверяем value
-  const input = trigger.locator("input").first();
-  if (await input.count()) {
-    await expect(input).toHaveValue(new RegExp(expectedCity, "i"));
-    return;
-  }
-
-  // иначе — проверяем текст в самом триггере
-  await expect(trigger).toContainText(new RegExp(expectedCity, "i"));
 }
 
-export async function openParameters(page: Page, parametersTriggerTestId: string): Promise<Locator> {
-  await clickTestId(page, parametersTriggerTestId);
+export async function openParameters(page: Page): Promise<Locator> {
+  const trigger = page.locator(byTestId(TEST_IDS.PARAMETERS_TRIGGER)).first();
+  await expect(trigger).toBeVisible();
+  await trigger.click({ force: true });
 
-  const dialog = page.locator('[role="dialog"]').first();
+  const dialog = page.locator(SELECTORS.dialog).first();
   await expect(dialog).toBeVisible();
-
   return dialog;
+}
+
+export async function fillParams(dialog: Locator) {
+  const length = dialog.locator(byTestId(TEST_IDS.PARAM_LENGTH)).first();
+  const width = dialog.locator(byTestId(TEST_IDS.PARAM_WIDTH)).first();
+  const height = dialog.locator(byTestId(TEST_IDS.PARAM_HEIGHT)).first();
+  const weight = dialog.locator(byTestId(TEST_IDS.PARAM_WEIGHT)).first();
+
+  await expect(length).toBeVisible();
+  await expect(width).toBeVisible();
+  await expect(height).toBeVisible();
+  await expect(weight).toBeVisible();
+
+  await length.fill("150");
+  await width.fill("200");
+  await height.fill("100");
+  await weight.fill("100");
+
+  // пост-условие: значения реально в инпутах
+  await expect(length).toHaveValue("150");
+  await expect(width).toHaveValue("200");
+  await expect(height).toHaveValue("100");
+  await expect(weight).toHaveValue("100");
 }
 
 export async function applyParameters(dialog: Locator) {

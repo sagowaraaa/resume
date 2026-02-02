@@ -13,6 +13,12 @@ export const TEST_IDS = {
   SPB_SUGGESTION: "dadata-suggestion-c2deb16a-0330-4f05-821f-1d09c93331e6",
 
   PARAMETERS_TRIGGER: "parameters-input-trigger",
+
+    PARAM_LENGTH: "load-params-length-input",
+  PARAM_WIDTH: "load-params-width-input",
+  PARAM_HEIGHT: "load-params-height-input",
+  PARAM_WEIGHT: "load-params-weight-input",
+
 } as const;
 
 export const SELECTORS = {
