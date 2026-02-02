@@ -1,6 +1,5 @@
-https://ot.do/ ot-do
-https://ot.do/ltl/route/moskva/tosno
-https://ot.do/ltl/route/moskva/iurga
-https://ot.do/ltl/route/moskva/zelenogradsk
-https://ot.do/ltl/route/moskva/konstantinovsk
-https://ot.do/ltl/city/sankt-peterburg
+https://staging.otdo.net/
+https://staging.otdo.net/ltl/city/orsk
+https://staging.otdo.net/ltl/route/moskva/svetogorsk
+https://staging.otdo.net/air/route/moskva/barnaul
+https://staging.otdo.net/ftl/route/moskva/krasnodar

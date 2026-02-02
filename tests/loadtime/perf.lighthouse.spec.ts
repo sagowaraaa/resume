@@ -559,3 +559,19 @@ test('perf: 5 runs x (cold+warm), median per URL (desktop 1920x1080)', async ({}
 
   await context.close();
 });
+
+
+// run 
+// cd C:\Users\Azat\ot.do\otdo-web-e2e
+
+// docker run --rm --shm-size=1g `
+//   -v "$($PWD.Path):/work" -w /work `
+//   sitespeedio/sitespeed.io:39.4.2-plus1 `
+//   tests/loadtime/urls.txt -n 1 `
+//   --plugins.remove "@sitespeed.io/plugin-gpsi" `
+//   --browsertime.viewPort "1920x1080" `
+//   --outputFolder sitespeed-desktop
+
+
+// $latest = Get-ChildItem .\sitespeed-desktop -Directory | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+// start "$($latest.FullName)\index.html"
