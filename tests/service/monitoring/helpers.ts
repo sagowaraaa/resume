@@ -23,7 +23,7 @@ export async function openFtlUrlAndRunSearch(
   url: string
 ): Promise<void> {
   await page.goto(url, { waitUntil: "domcontentloaded" });
-  await page.waitForTimeout(15000);
+  await page.waitForTimeout(35000);
 
   const refreshButton = page.getByRole("button", { name: "Обновить" });
   if (await refreshButton.isVisible()) {

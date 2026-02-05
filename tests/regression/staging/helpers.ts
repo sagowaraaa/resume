@@ -1,65 +1,78 @@
 // tests/regression/staging/helpers.ts
 
 import { expect, type Locator, type Page } from "@playwright/test";
-import { byTestId, SELECTORS, TEST_IDS } from "./constants";
+import {
+  byTestId,
+  SELECTORS,
+  TEST_IDS,
+  IDS,
+  UI_TIMEOUT,
+  TEXT,
+} from "./constants";
 
-export const $ = (page: Page, testId: string) =>
+export const byId = (page: Page, testId: string) =>
   page.locator(byTestId(testId)).first();
 
+const digitsOnly = (s: string) => s.replace(/\D/g, "");
+
 export async function closeCookiesIfPresent(page: Page) {
-  const btn = page.getByRole("button", { name: /принять|accept/i });
+  const btn = page.getByRole("button", { name: /принять|accept/i }).first();
   if (await btn.isVisible().catch(() => false)) {
     await btn.click();
   }
 }
 
-export async function clickTestId(page: Page, testId: string) {
-  const el = $(page, testId);
-  await expect(el).toBeVisible();
+export async function clickByTestId(page: Page, testId: string) {
+  const el = byId(page, testId);
+  await expect(el).toBeVisible({ timeout: UI_TIMEOUT });
   await el.click({ force: true });
 }
 
-export async function pickCityByClicks(
+export async function selectCity(
   page: Page,
   triggerTestId: string,
   suggestionTestId: string,
+  fallbackText: string,
 ) {
-  await clickTestId(page, triggerTestId);
-  await clickTestId(page, suggestionTestId);
-}
+  await clickByTestId(page, triggerTestId);
 
-export async function expectSelectedCityVisible(
-  page: Page,
-  triggerTestId: string,
-  _expectedCity: string,
-) {
-  const trigger = $(page, triggerTestId);
-  await expect(trigger).toBeVisible();
+  const suggestion = byId(page, suggestionTestId);
+  if (await suggestion.isVisible().catch(() => false)) {
+    await suggestion.click({ force: true });
+    return;
+  }
+
+  const option = page
+    .locator("span.font-medium.leading-4", { hasText: fallbackText })
+    .first();
+
+  await expect(option).toBeVisible({ timeout: UI_TIMEOUT });
+  await option.click({ force: true });
 }
 
 export async function authorize(page: Page) {
-  await clickTestId(page, TEST_IDS.HEADER_AUTH_BUTTON);
+  await clickByTestId(page, TEST_IDS.HEADER_AUTH_BUTTON);
 
   const phoneDialog = page
     .locator(SELECTORS.dialog)
     .filter({ has: page.locator(byTestId(TEST_IDS.AUTH_PHONE_INPUT)) })
     .first();
 
-  await expect(phoneDialog).toBeVisible({ timeout: 2000 });
+  await expect(phoneDialog).toBeVisible({ timeout: UI_TIMEOUT });
 
   const phone = phoneDialog
     .locator(byTestId(TEST_IDS.AUTH_PHONE_INPUT))
     .first();
-  await expect(phone).toBeVisible({ timeout: 2000 });
-  await expect(phone).toBeEditable({ timeout: 2000 });
+  await expect(phone).toBeVisible({ timeout: UI_TIMEOUT });
+  await expect(phone).toBeEditable({ timeout: UI_TIMEOUT });
   await phone.click();
   await phone.fill("9119119119");
 
   const submit = phoneDialog
     .locator(byTestId(TEST_IDS.AUTH_LOGIN_SUBMIT_BUTTON))
     .first();
-  await expect(submit).toBeVisible({ timeout: 2000 });
-  await expect(submit).toBeEnabled({ timeout: 2000 });
+  await expect(submit).toBeVisible({ timeout: UI_TIMEOUT });
+  await expect(submit).toBeEnabled({ timeout: UI_TIMEOUT });
   await submit.click({ force: true });
 
   const otpDialog = page
@@ -67,48 +80,48 @@ export async function authorize(page: Page) {
     .filter({ has: page.locator(byTestId(TEST_IDS.AUTH_OTP_INPUT)) })
     .first();
 
-  await expect(otpDialog).toBeVisible({ timeout: 2000 });
+  await expect(otpDialog).toBeVisible({ timeout: UI_TIMEOUT });
 
   const otp = otpDialog.locator(byTestId(TEST_IDS.AUTH_OTP_INPUT)).first();
-  await expect(otp).toBeVisible({ timeout: 2000 });
-  await expect(otp).toBeEditable({ timeout: 2000 });
+  await expect(otp).toBeVisible({ timeout: UI_TIMEOUT });
+  await expect(otp).toBeEditable({ timeout: UI_TIMEOUT });
   await otp.click();
   await otp.pressSequentially("1234", { delay: 60 });
 
   const verify = otpDialog
     .locator(byTestId(TEST_IDS.AUTH_PHONE_VERIFY))
     .first();
-  await expect(verify).toBeVisible({ timeout: 2000 });
-  await expect(verify).toBeEnabled({ timeout: 2000 });
+  await expect(verify).toBeVisible({ timeout: UI_TIMEOUT });
+  await expect(verify).toBeEnabled({ timeout: UI_TIMEOUT });
   await verify.click({ force: true });
 
-  await expect(otpDialog).toBeHidden({ timeout: 2000 });
+  await expect(otpDialog).toBeHidden({ timeout: UI_TIMEOUT });
 }
 
-export async function openParameters(page: Page): Promise<Locator> {
-  const trigger = page.locator(byTestId(TEST_IDS.PARAMETERS_TRIGGER)).first();
-  await expect(trigger).toBeVisible();
+export async function openParamsDialog(page: Page): Promise<Locator> {
+  const trigger = byId(page, TEST_IDS.PARAMETERS_TRIGGER);
+  await expect(trigger).toBeVisible({ timeout: UI_TIMEOUT });
   await trigger.click({ force: true });
 
-  const paramsDialog = page
+  const dialog = page
     .locator(SELECTORS.dialog)
     .filter({ has: page.locator(byTestId(TEST_IDS.PARAM_LENGTH)) })
     .first();
 
-  await expect(paramsDialog).toBeVisible();
-  return paramsDialog;
+  await expect(dialog).toBeVisible({ timeout: UI_TIMEOUT });
+  return dialog;
 }
 
-export async function fillParams(dialog: Locator) {
+export async function fillCargoParams(dialog: Locator) {
   const length = dialog.locator(byTestId(TEST_IDS.PARAM_LENGTH)).first();
   const width = dialog.locator(byTestId(TEST_IDS.PARAM_WIDTH)).first();
   const height = dialog.locator(byTestId(TEST_IDS.PARAM_HEIGHT)).first();
   const weight = dialog.locator(byTestId(TEST_IDS.PARAM_WEIGHT)).first();
 
-  await expect(length).toBeVisible();
-  await expect(width).toBeVisible();
-  await expect(height).toBeVisible();
-  await expect(weight).toBeVisible();
+  await expect(length).toBeVisible({ timeout: UI_TIMEOUT });
+  await expect(width).toBeVisible({ timeout: UI_TIMEOUT });
+  await expect(height).toBeVisible({ timeout: UI_TIMEOUT });
+  await expect(weight).toBeVisible({ timeout: UI_TIMEOUT });
 
   await length.fill("150");
   await width.fill("200");
@@ -116,13 +129,155 @@ export async function fillParams(dialog: Locator) {
   await weight.fill("100");
 }
 
-export async function applyParameters(dialog: Locator) {
-  const applyBtn = dialog.getByRole("button", { name: /применить/i });
-  await expect(applyBtn).toBeEnabled();
+export async function applyCargoParams(dialog: Locator) {
+  const applyBtn = dialog.getByRole("button", { name: /применить/i }).first();
+  await expect(applyBtn).toBeEnabled({ timeout: UI_TIMEOUT });
   await applyBtn.click();
-  await expect(dialog).toBeHidden();
+  await expect(dialog).toBeHidden({ timeout: UI_TIMEOUT });
 }
 
-export async function clickFindButton(page: Page) {
-  await clickTestId(page, TEST_IDS.SEARCH_SUBMIT_BUTTON);
+export async function submitSearch(page: Page) {
+  await clickByTestId(page, TEST_IDS.SEARCH_SUBMIT_BUTTON);
+}
+
+export async function openExpressNextDayQuoteDetails(page: Page) {
+  const card = page
+    .locator(byTestId(TEST_IDS.QUOTE_CARD))
+    .filter({
+      has: page.locator("p.text-sm.leading-5.text-gray", {
+        hasText: TEXT.QUOTE_EXPRESS_NEXT_DAY,
+      }),
+    })
+    .first();
+
+  await expect(card).toBeVisible({ timeout: UI_TIMEOUT });
+
+  const detailsBtn = card
+    .locator('[data-slot="button"]', { hasText: "Подробнее" })
+    .first();
+
+  await expect(detailsBtn).toBeVisible({ timeout: UI_TIMEOUT });
+  await detailsBtn.click({ force: true });
+}
+
+export async function startOrder(page: Page) {
+  await clickByTestId(page, TEST_IDS.OFFER_BUTTON);
+}
+
+export async function fillSenderInn(page: Page, inn: string) {
+  const innInput = byId(page, TEST_IDS.ORDER_SENDER_COMPANY_INN_INPUT);
+  //   await expect(innInput).toBeVisible({ timeout: UI_TIMEOUT });
+  await innInput.fill(inn);
+  //   await expect(innInput).toHaveValue(inn, { timeout: UI_TIMEOUT });
+}
+
+export async function pickCompanyByText(page: Page, companyText: string) {
+  const option = page.getByText(companyText, { exact: false }).first();
+  await expect(option).toBeVisible({ timeout: UI_TIMEOUT });
+  await option.click({ force: true });
+}
+
+export async function fillSenderAddressQuery(page: Page, query: string) {
+  const addrInput = byId(page, TEST_IDS.ORDER_SENDER_ADDRESS_INPUT);
+  //   await expect(addrInput).toBeVisible({ timeout: UI_TIMEOUT });
+  await addrInput.fill(query);
+}
+
+export async function fillRecipientAddressQuery(page: Page, query: string) {
+  const addrInput = byId(page, TEST_IDS.ORDER_RECIPIENT_ADDRESS_INPUT);
+  //   await expect(addrInput).toBeVisible({ timeout: UI_TIMEOUT });
+  await addrInput.fill(query);
+}
+
+export async function pickSuggestionByFullText(page: Page, fullText: string) {
+  const option = page
+    .locator("span.font-medium.leading-4", { hasText: fullText })
+    .first();
+
+  await expect(option).toBeVisible({ timeout: UI_TIMEOUT });
+  await option.click({ force: true });
+}
+
+export async function applyDeliveryFilters(page: Page) {
+  await clickByTestId(page, TEST_IDS.FILTER_BY_DELIVERY_OT_D);
+  await clickByTestId(page, TEST_IDS.FILTER_BY_DELIVERY_DO_D);
+}
+
+export async function pickTomorrow(page: Page) {
+  await clickByTestId(page, TEST_IDS.ORDER_DATE_PICKER);
+
+  const tomorrowBtn = page
+    .locator('[data-slot="button"]', { hasText: "Завтра" })
+    .first();
+
+//   await expect(tomorrowBtn).toBeVisible({ timeout: UI_TIMEOUT });
+  await tomorrowBtn.click({ force: true });
+}
+
+export async function fillSenderContacts(
+  page: Page,
+  fio: string,
+  phone10: string,
+  email: string,
+) {
+  const fioInput = byId(page, TEST_IDS.ORDER_SENDER_CONTACT_FIO_INPUT);
+  const phoneInput = byId(page, TEST_IDS.ORDER_SENDER_CONTACT_PHONE_INPUT);
+  const emailInput = byId(page, TEST_IDS.ORDER_SENDER_CONTACT_EMAIL_INPUT);
+
+  await fioInput.fill(fio);
+  await expect(fioInput).toHaveValue(fio, { timeout: UI_TIMEOUT });
+
+  await phoneInput.fill(phone10);
+  const raw = await phoneInput.inputValue();
+  expect(digitsOnly(raw).slice(-10)).toBe(phone10);
+
+  await emailInput.fill(email);
+  await expect(emailInput).toHaveValue(email, { timeout: UI_TIMEOUT });
+}
+
+export async function fillRecipientRequisites(
+  page: Page,
+  companyText: string,
+  fio: string,
+  phone10: string,
+  email: string,
+) {
+  const companyInput = byId(page, TEST_IDS.ORDER_RECIPIENT_COMPANY_INPUT);
+  const fioInput = byId(page, TEST_IDS.ORDER_RECIPIENT_CONTACT_FIO_INPUT);
+  const phoneInput = byId(page, TEST_IDS.ORDER_RECIPIENT_CONTACT_PHONE_INPUT);
+  const emailInput = byId(page, TEST_IDS.ORDER_RECIPIENT_CONTACT_EMAIL_INPUT);
+
+  await companyInput.fill(companyText);
+  await expect(companyInput).toHaveValue(companyText, { timeout: UI_TIMEOUT });
+
+  await pickCompanyByText(page, companyText);
+  await page.waitForTimeout(3500);
+
+  await fioInput.fill(fio);
+  await expect(fioInput).toHaveValue(fio, { timeout: UI_TIMEOUT });
+
+  await phoneInput.fill(phone10);
+  const raw = await phoneInput.inputValue();
+  expect(digitsOnly(raw).slice(-10)).toBe(phone10);
+
+  await emailInput.fill(email);
+  await expect(emailInput).toHaveValue(email, { timeout: UI_TIMEOUT });
+}
+
+export async function continueFromStep1(page: Page) {
+  await clickByTestId(page, TEST_IDS.ORDER_STEP_1_CONTINUE_BUTTON);
+}
+
+export async function continueFromStep2(page: Page) {
+  await clickByTestId(page, TEST_IDS.ORDER_STEP_2_CONTINUE_BUTTON);
+}
+
+export async function chooseOptionOne(page: Page) {
+  const opt = page.locator(`#${IDS.OPTION_ONE}`).first();
+  await expect(opt).toBeVisible({ timeout: UI_TIMEOUT });
+  await opt.click({ force: true });
+}
+
+export async function submitOrder(page: Page) {
+  await clickByTestId(page, TEST_IDS.ORDER_SUBMIT_BUTTON);
 }

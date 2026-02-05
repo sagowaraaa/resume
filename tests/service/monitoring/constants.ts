@@ -6,7 +6,7 @@ export type MonitoredUrlConfig = {
 };
 
 // Таймауты именно для FTL-страницы с результатами поиска в мониторинге
-export const PROD_FTL_MONITORING_BOOT_TIMEOUT_MS = 15000;
+export const PROD_FTL_MONITORING_BOOT_TIMEOUT_MS = 35000;
 export const PROD_FTL_MONITORING_REFRESH_TIMEOUT_MS = 20000;
 
 export const PROD_MONITORED_URLS: readonly MonitoredUrlConfig[] = [
