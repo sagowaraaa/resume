@@ -204,14 +204,27 @@ export async function applyDeliveryFilters(page: Page) {
 }
 
 export async function pickTomorrow(page: Page) {
-  await clickByTestId(page, TEST_IDS.ORDER_DATE_PICKER);
+  const picker = byId(page, TEST_IDS.ORDER_DATE_PICKER);
+
+  await expect(picker).toBeVisible({ timeout: UI_TIMEOUT });
+  await picker.scrollIntoViewIfNeeded();
+
+  await expect(picker).toBeEnabled({ timeout: UI_TIMEOUT });
+
+  // иногда первый клик съедает анимация/оверлей — делаем короткий retry
+  try {
+    await picker.click({ timeout: UI_TIMEOUT });
+  } catch {
+    await page.waitForTimeout(1500);
+    await picker.click({ force: true, timeout: UI_TIMEOUT });
+  }
 
   const tomorrowBtn = page
     .locator('[data-slot="button"]', { hasText: "Завтра" })
     .first();
 
 //   await expect(tomorrowBtn).toBeVisible({ timeout: UI_TIMEOUT });
-  await tomorrowBtn.click({ force: true });
+  await tomorrowBtn.click({ force: true, timeout: UI_TIMEOUT });
 }
 
 export async function fillSenderContacts(
@@ -279,5 +292,14 @@ export async function chooseOptionOne(page: Page) {
 }
 
 export async function submitOrder(page: Page) {
+  const btn = byId(page, TEST_IDS.ORDER_SUBMIT_BUTTON);
+  await expect(btn).toBeVisible({ timeout: UI_TIMEOUT });
+  await btn.hover();
   await clickByTestId(page, TEST_IDS.ORDER_SUBMIT_BUTTON);
+    await Promise.race([
+    btn.waitFor({ state: "hidden", timeout: 15000 }).catch(() => {}),
+    expect(btn).toBeDisabled({ timeout: 15000 }).catch(() => {}),
+    page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {}),
+  ]);
 }
+

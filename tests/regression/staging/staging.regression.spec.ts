@@ -34,7 +34,7 @@ test.describe("OT.DO — Regression — Staging", () => {
 
   test.beforeEach(async ({ page }) => {
     await page.goto(STAGING_URL, { waitUntil: "domcontentloaded" });
-    await page.waitForTimeout(10500);
+    await page.waitForTimeout(1500);
     await closeCookiesIfPresent(page);
     await authorize(page);
   });
