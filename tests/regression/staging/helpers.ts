@@ -166,9 +166,7 @@ export async function startOrder(page: Page) {
 
 export async function fillSenderInn(page: Page, inn: string) {
   const innInput = byId(page, TEST_IDS.ORDER_SENDER_COMPANY_INN_INPUT);
-  //   await expect(innInput).toBeVisible({ timeout: UI_TIMEOUT });
   await innInput.fill(inn);
-  //   await expect(innInput).toHaveValue(inn, { timeout: UI_TIMEOUT });
 }
 
 export async function pickCompanyByText(page: Page, companyText: string) {
@@ -179,13 +177,11 @@ export async function pickCompanyByText(page: Page, companyText: string) {
 
 export async function fillSenderAddressQuery(page: Page, query: string) {
   const addrInput = byId(page, TEST_IDS.ORDER_SENDER_ADDRESS_INPUT);
-  //   await expect(addrInput).toBeVisible({ timeout: UI_TIMEOUT });
   await addrInput.fill(query);
 }
 
 export async function fillRecipientAddressQuery(page: Page, query: string) {
   const addrInput = byId(page, TEST_IDS.ORDER_RECIPIENT_ADDRESS_INPUT);
-  //   await expect(addrInput).toBeVisible({ timeout: UI_TIMEOUT });
   await addrInput.fill(query);
 }
 
@@ -211,7 +207,6 @@ export async function pickTomorrow(page: Page) {
 
   await expect(picker).toBeEnabled({ timeout: UI_TIMEOUT });
 
-  // иногда первый клик съедает анимация/оверлей — делаем короткий retry
   try {
     await picker.click({ timeout: UI_TIMEOUT });
   } catch {
@@ -223,7 +218,6 @@ export async function pickTomorrow(page: Page) {
     .locator('[data-slot="button"]', { hasText: "Завтра" })
     .first();
 
-//   await expect(tomorrowBtn).toBeVisible({ timeout: UI_TIMEOUT });
   await tomorrowBtn.click({ force: true, timeout: UI_TIMEOUT });
 }
 
@@ -296,10 +290,11 @@ export async function submitOrder(page: Page) {
   await expect(btn).toBeVisible({ timeout: UI_TIMEOUT });
   await btn.hover();
   await clickByTestId(page, TEST_IDS.ORDER_SUBMIT_BUTTON);
-    await Promise.race([
+  await Promise.race([
     btn.waitFor({ state: "hidden", timeout: 15000 }).catch(() => {}),
-    expect(btn).toBeDisabled({ timeout: 15000 }).catch(() => {}),
+    expect(btn)
+      .toBeDisabled({ timeout: 15000 })
+      .catch(() => {}),
     page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {}),
   ]);
 }
-
