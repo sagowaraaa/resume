@@ -88,7 +88,7 @@ test.describe("OT.DO — Regression — Staging", () => {
     await runSearchFlow(page);
   });
 
-  test.only("TC-45 — оформить заявку", async ({ page }) => {
+  test("TC-45 — оформить заявку", async ({ page }) => {
     await runSearchFlow(page);
 
     const fio = randomFioTwoWords();
