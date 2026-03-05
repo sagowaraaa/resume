@@ -7,13 +7,12 @@
     "test:prod:health": "playwright test tests/service/monitoring/prodHealth.spec.ts --project=chromium  --workers=3",
     "test:prod:smoke": "playwright test tests/smoke/production/smoke.spec.ts --project=chromium --workers=3",
     "sitespeed:pull": "docker pull sitespeedio/sitespeed.io:39.4.2-plus1",
-
     "sitespeed:desktop:cold": "node scripts/sitespeed.mjs desktop cold",
     "sitespeed:desktop:warm": "node scripts/sitespeed.mjs desktop warm",
     "sitespeed:mobile:cold": "node scripts/sitespeed.mjs mobile cold",
     "sitespeed:mobile:warm": "node scripts/sitespeed.mjs mobile warm",
-
-    "sitespeed:all": "npm run sitespeed:desktop:cold && npm run sitespeed:desktop:warm && npm run sitespeed:mobile:cold && npm run sitespeed:mobile:warm"
+    "sitespeed:all": "npm run sitespeed:desktop:cold && npm run sitespeed:desktop:warm && npm run sitespeed:mobile:cold && npm run sitespeed:mobile:warm",
+    "test:prod:metrica": "playwright test tests/regression/production/metrica.regression.spec.ts --project=chromium --workers=1"
   },
   "repository": {
     "type": "git",

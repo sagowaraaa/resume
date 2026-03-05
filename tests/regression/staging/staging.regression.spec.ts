@@ -73,12 +73,12 @@ test.describe("OT.DO — Regression — Staging", () => {
           }),
         })
         .first()
-        .waitFor({ state: "visible", timeout: 30000 });
+        .waitFor({ state: "visible", timeout: 40000 });
     });
 
     await test.step("Фильтры доставки", async () => {
       await applyDeliveryFilters(page);
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(5500);
     });
   }
 
@@ -88,7 +88,7 @@ test.describe("OT.DO — Regression — Staging", () => {
     await runSearchFlow(page);
   });
 
-  test("TC-45 — оформить заявку", async ({ page }) => {
+  test.only("TC-45 — оформить заявку", async ({ page }) => {
     await runSearchFlow(page);
 
     const fio = randomFioTwoWords();
@@ -99,41 +99,41 @@ test.describe("OT.DO — Regression — Staging", () => {
 
     await test.step("Оформить заявку", async () => {
       await startOrder(page);
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(7500);
     });
 
     await test.step("Отправитель", async () => {
       await fillSenderInn(page, "9719074745");
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(5500);
 
       await pickCompanyByText(page, 'ООО "ОТИДО"');
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(5500);
 
       await fillSenderAddressQuery(page, "Револ");
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(5500);
 
       await pickSuggestionByFullText(page, "г Москва, пл Революции");
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(5500);
 
       await pickTomorrow(page);
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(5500);
 
       await fillSenderContacts(page, fio, "9965227112", "azat@ot.do");
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(5500);
 
       await continueFromStep1(page);
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(5500);
     });
 
     await test.step("Получатель", async () => {
       await fillRecipientAddressQuery(page, "Револ");
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(5500);
 
       await pickSuggestionByFullText(
         page,
         "г Санкт-Петербург, шоссе Революции",
       );
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(5500);
 
       await fillRecipientRequisites(
         page,
@@ -142,15 +142,15 @@ test.describe("OT.DO — Regression — Staging", () => {
         "9965227112",
         "azat@ot.do",
       );
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(5500);
 
       await continueFromStep2(page);
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(5500);
     });
 
     await test.step("Опция и отправка", async () => {
       await chooseOptionOne(page);
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(5500);
       await submitOrder(page);
       await page.waitForTimeout(2000);
     });

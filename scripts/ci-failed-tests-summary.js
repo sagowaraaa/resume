@@ -2,12 +2,45 @@
 const fs = require('fs');
 const path = require('path');
 
-// Тот же путь, что и в ci-status.js
 const junitPath = path.join(__dirname, '..', 'test-results', 'junit-results.xml');
+
+// сколько строк ошибки показывать под каждым упавшим тестом
+const MAX_FAILURE_LINES = 6;
+
+function decodeXml(str) {
+  if (!str) return '';
+  return str
+    .replace(/&#10;/g, '\n')
+    .replace(/&#13;/g, '\r')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&');
+}
+
+function extractFailureText(testcaseBody) {
+  const failureMatch = testcaseBody.match(/<failure\b([^>]*)>([\s\S]*?)<\/failure>/);
+  if (!failureMatch) return '';
+
+  const attrs = failureMatch[1] || '';
+  const inner = failureMatch[2] || '';
+
+  const msgMatch = attrs.match(/message="([^"]*)"/);
+  const messageAttr = msgMatch ? decodeXml(msgMatch[1]) : '';
+  const innerText = decodeXml(inner);
+
+  const combined = [messageAttr, innerText].filter(Boolean).join('\n').trim();
+
+  return combined
+    .split('\n')
+    .map((l) => l.trimEnd())
+    .join('\n')
+    .trim();
+}
 
 function main() {
   if (!fs.existsSync(junitPath)) {
-    
     return;
   }
 
@@ -16,24 +49,19 @@ function main() {
   const testsMatch = xml.match(/tests="(\d+)"/);
   const failuresMatch = xml.match(/failures="(\d+)"/);
 
-  if (!testsMatch || !failuresMatch) {
-    return;
-  }
+  if (!testsMatch || !failuresMatch) return;
 
   const total = parseInt(testsMatch[1], 10);
   const failures = parseInt(failuresMatch[1], 10);
 
-  if (!total) {
-    return;
-  }
+  if (!total) return;
 
   if (failures === 0) {
     console.log(`Все routes-тесты прошли успешно.\nВсего тестов: ${total}`);
     return;
   }
 
-  // Забираем имена всех testCase, у которых есть <failure>
-  const failedNames = [];
+  const failedItems = [];
   const testcaseRegex = /<testcase([^>]*)>([\s\S]*?<\/testcase>)/g;
 
   let match;
@@ -44,23 +72,37 @@ function main() {
     if (!body.includes('<failure')) continue;
 
     const nameMatch = attrs.match(/name="([^"]+)"/);
-    const classnameMatch = attrs.match(/classname="([^"]+)"/);
+    const name = nameMatch ? decodeXml(nameMatch[1]) : 'unknown';
 
-    const name = nameMatch ? nameMatch[1] : 'unknown';
-    const classname = classnameMatch ? classnameMatch[1] : '';
+    const failureTextFull = extractFailureText(body);
+    const failureLines = failureTextFull
+      ? failureTextFull
+          .split('\n')
+          .map((l) => l.trim())
+          .filter((l) => l.length > 0)
+          .slice(0, MAX_FAILURE_LINES)
+      : [];
 
-    failedNames.push(classname ? `${classname} > ${name}` : name);
+    failedItems.push({ name, failureLines });
   }
 
   const header = `Упавших тестов: ${failures} из ${total}`;
-
-  if (!failedNames.length) {
+  if (!failedItems.length) {
     console.log(header);
     return;
   }
 
-  const body = failedNames.map((n) => `- ${n}`).join('\n');
-  console.log(`${header}\n${body}`);
+  const out = [];
+  out.push(header);
+
+  for (const item of failedItems) {
+    out.push(`- ${item.name}`);
+    for (const line of item.failureLines) {
+      out.push(`  ${line}`);
+    }
+  }
+
+  console.log(out.join('\n'));
 }
 
 main();

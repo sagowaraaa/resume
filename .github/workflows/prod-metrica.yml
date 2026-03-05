@@ -1,0 +1,100 @@
+name: 12. Prod metrica monitoring
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 */3 * * *"
+
+env:
+  TEST_NAME: "Prod metrica monitoring"
+  LOG_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+jobs:
+  prod-metrica:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: prod-metrica
+      cancel-in-progress: true
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Java (for Allure)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Install dependencies
+        working-directory: otdo-web-e2e
+        run: npm ci
+
+      - name: Install Playwright browsers
+        working-directory: otdo-web-e2e
+        run: npx playwright install --with-deps
+
+      - name: Run metrica tests (chromium)
+        working-directory: otdo-web-e2e
+        run: npm run test:prod:metrica
+
+      - name: Compute CI status
+        if: always()
+        id: ci_status
+        working-directory: otdo-web-e2e
+        run: |
+          STATUS=$(node scripts/ci-status.js)
+          echo "status=$STATUS" >> "$GITHUB_OUTPUT"
+
+      - name: Generate Allure report
+        if: always() && (steps.ci_status.outputs.status == 'UNSTABLE' || steps.ci_status.outputs.status == 'FAILURE')
+        working-directory: otdo-web-e2e
+        run: npm run allure:generate
+
+      - name: Upload Allure report
+        if: always() && (steps.ci_status.outputs.status == 'UNSTABLE' || steps.ci_status.outputs.status == 'FAILURE')
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report-prod-metrica
+          path: otdo-web-e2e/allure-report
+
+      - name: Zip Allure report
+        if: always() && (steps.ci_status.outputs.status == 'UNSTABLE' || steps.ci_status.outputs.status == 'FAILURE')
+        run: |
+          cd otdo-web-e2e
+          zip -r allure-report.zip allure-report
+
+      - name: Send report to Telegram (only unstable/failure)
+        if: always() && (steps.ci_status.outputs.status == 'UNSTABLE' || steps.ci_status.outputs.status == 'FAILURE')
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_METRICA_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_METRICA_CHAT_ID }}
+          STATUS: ${{ steps.ci_status.outputs.status }}
+          TEST_NAME: ${{ env.TEST_NAME }}
+          LOG_URL: ${{ env.LOG_URL }}
+        run: |
+          cd otdo-web-e2e
+          SUMMARY="$(node scripts/ci-failed-tests-summary.js || echo '')"
+
+          EMOJI="❓"
+          if [ "$STATUS" = "UNSTABLE" ]; then
+            EMOJI="⚠️"
+          elif [ "$STATUS" = "FAILURE" ]; then
+            EMOJI="💥"
+          fi
+
+          CAPTION="${EMOJI} ${TEST_NAME}: ${STATUS}"$'\n'"Run: ${LOG_URL}"
+
+          if [ -n "$SUMMARY" ]; then
+            CAPTION="${CAPTION}"$'\n\n'"${SUMMARY}"
+          fi
+
+          curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
+            -F chat_id="${TELEGRAM_CHAT_ID}" \
+            -F document="@allure-report.zip" \
+            -F caption="$CAPTION"
