@@ -323,7 +323,6 @@ for (const route of routes) {
         "Мягкая упаковка (стрейч-пленка)",
         "Паллетирование",
         "Возврат документов",
-        "test",
       ];
 
       const missingServices: string[] = [];
