@@ -117,8 +117,8 @@ jobs:
       - name: Send Allure report to Telegram (only unstable/failure)
         if: always() && (steps.ci_status.outputs.status == 'UNSTABLE' || steps.ci_status.outputs.status == 'FAILURE')
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_ROUTES_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_ROUTES_CHAT_ID }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           STATUS: ${{ steps.ci_status.outputs.status }}
           TEST_NAME: ${{ env.TEST_NAME }}
         run: |
