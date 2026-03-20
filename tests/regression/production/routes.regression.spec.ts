@@ -441,10 +441,7 @@ for (const route of routes) {
         scope.getByRole("heading", { name: "Дополнительные услуги" })
       ).toBeVisible();
 
-      const services = [
-        "Пузырчатая пленка",
-        "Страхование",
-      ];
+      const services = ["Пузырчатая пленка", "Страхование"];
 
       const missingServices: string[] = [];
 
