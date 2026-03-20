@@ -18,15 +18,19 @@ for (const route of routes) {
       if (testInfo.status !== testInfo.expectedStatus) {
         const failedUrlPath = testInfo.outputPath("failed-url.txt");
 
-        const errorMessage =
+        const rawErrorMessage =
           testInfo.errors
             ?.map((error) => error.message)
             .filter(Boolean)
             .join("\n\n") || "Ошибка не найдена";
 
+        const cleanErrorMessage = rawErrorMessage
+          .replace(/\u001b\[[0-9;]*m/g, "")
+          .trim();
+
         fs.writeFileSync(
           failedUrlPath,
-          `${testInfo.title} - FAILED\nURL: ${page.url()}\n\n${errorMessage}\n`,
+          `${testInfo.title} - FAILED\nURL: ${page.url()}\n\nError: ${cleanErrorMessage}\n`,
           "utf-8"
         );
 
@@ -76,17 +80,14 @@ for (const route of routes) {
           .isVisible()
           .catch(() => false);
 
-        if (!isVisible) {
-          missingServices.push(service);
-        }
+        if (!isVisible) missingServices.push(service);
       }
 
-      expect(
-        missingServices,
-        missingServices.length
-          ? `Отсутствуют доп. услуги: ${missingServices.join(", ")}`
-          : "Все доп. услуги отображаются"
-      ).toEqual([]);
+      if (missingServices.length > 0) {
+        throw new Error(
+          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`
+        );
+      }
     });
 
     test("Главтрасса: отображаются все дополнительные услуги", async ({ page }) => {
@@ -125,17 +126,14 @@ for (const route of routes) {
           .isVisible()
           .catch(() => false);
 
-        if (!isVisible) {
-          missingServices.push(service);
-        }
+        if (!isVisible) missingServices.push(service);
       }
 
-      expect(
-        missingServices,
-        missingServices.length
-          ? `Отсутствуют доп. услуги: ${missingServices.join(", ")}`
-          : "Все доп. услуги отображаются"
-      ).toEqual([]);
+      if (missingServices.length > 0) {
+        throw new Error(
+          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`
+        );
+      }
     });
 
     test("ЦТС: отображаются все дополнительные услуги", async ({ page }) => {
@@ -172,17 +170,14 @@ for (const route of routes) {
           .isVisible()
           .catch(() => false);
 
-        if (!isVisible) {
-          missingServices.push(service);
-        }
+        if (!isVisible) missingServices.push(service);
       }
 
-      expect(
-        missingServices,
-        missingServices.length
-          ? `Отсутствуют доп. услуги: ${missingServices.join(", ")}`
-          : "Все доп. услуги отображаются"
-      ).toEqual([]);
+      if (missingServices.length > 0) {
+        throw new Error(
+          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`
+        );
+      }
     });
 
     test("БСД: отображаются все дополнительные услуги", async ({ page }) => {
@@ -219,17 +214,14 @@ for (const route of routes) {
           .isVisible()
           .catch(() => false);
 
-        if (!isVisible) {
-          missingServices.push(service);
-        }
+        if (!isVisible) missingServices.push(service);
       }
 
-      expect(
-        missingServices,
-        missingServices.length
-          ? `Отсутствуют доп. услуги: ${missingServices.join(", ")}`
-          : "Все доп. услуги отображаются"
-      ).toEqual([]);
+      if (missingServices.length > 0) {
+        throw new Error(
+          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`
+        );
+      }
     });
 
     test("Возовоз: отображаются все дополнительные услуги", async ({ page }) => {
@@ -269,17 +261,14 @@ for (const route of routes) {
           .isVisible()
           .catch(() => false);
 
-        if (!isVisible) {
-          missingServices.push(service);
-        }
+        if (!isVisible) missingServices.push(service);
       }
 
-      expect(
-        missingServices,
-        missingServices.length
-          ? `Отсутствуют доп. услуги: ${missingServices.join(", ")}`
-          : "Все доп. услуги отображаются"
-      ).toEqual([]);
+      if (missingServices.length > 0) {
+        throw new Error(
+          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`
+        );
+      }
     });
 
     test("Новая Линия: отображаются все дополнительные услуги", async ({ page }) => {
@@ -320,17 +309,14 @@ for (const route of routes) {
           .isVisible()
           .catch(() => false);
 
-        if (!isVisible) {
-          missingServices.push(service);
-        }
+        if (!isVisible) missingServices.push(service);
       }
 
-      expect(
-        missingServices,
-        missingServices.length
-          ? `Отсутствуют доп. услуги: ${missingServices.join(", ")}`
-          : "Все доп. услуги отображаются"
-      ).toEqual([]);
+      if (missingServices.length > 0) {
+        throw new Error(
+          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`
+        );
+      }
     });
 
     test("РТК Базис: отображается дополнительная услуга Обрешетка", async ({ page }) => {
@@ -363,17 +349,14 @@ for (const route of routes) {
           .isVisible()
           .catch(() => false);
 
-        if (!isVisible) {
-          missingServices.push(service);
-        }
+        if (!isVisible) missingServices.push(service);
       }
 
-      expect(
-        missingServices,
-        missingServices.length
-          ? `Отсутствуют доп. услуги: ${missingServices.join(", ")}`
-          : "Все доп. услуги отображаются"
-      ).toEqual([]);
+      if (missingServices.length > 0) {
+        throw new Error(
+          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`
+        );
+      }
     });
 
     test("Курьер Сервис Экспресс: отображаются все дополнительные услуги", async ({ page }) => {
@@ -410,17 +393,14 @@ for (const route of routes) {
           .isVisible()
           .catch(() => false);
 
-        if (!isVisible) {
-          missingServices.push(service);
-        }
+        if (!isVisible) missingServices.push(service);
       }
 
-      expect(
-        missingServices,
-        missingServices.length
-          ? `Отсутствуют доп. услуги: ${missingServices.join(", ")}`
-          : "Все доп. услуги отображаются"
-      ).toEqual([]);
+      if (missingServices.length > 0) {
+        throw new Error(
+          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`
+        );
+      }
     });
 
     test("СДЭК: отображаются все дополнительные услуги", async ({ page }) => {
@@ -451,17 +431,14 @@ for (const route of routes) {
           .isVisible()
           .catch(() => false);
 
-        if (!isVisible) {
-          missingServices.push(service);
-        }
+        if (!isVisible) missingServices.push(service);
       }
 
-      expect(
-        missingServices,
-        missingServices.length
-          ? `Отсутствуют доп. услуги: ${missingServices.join(", ")}`
-          : "Все доп. услуги отображаются"
-      ).toEqual([]);
+      if (missingServices.length > 0) {
+        throw new Error(
+          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`
+        );
+      }
     });
   });
 }

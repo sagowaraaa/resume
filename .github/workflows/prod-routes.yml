@@ -91,8 +91,6 @@ jobs:
           LOG_URL: ${{ env.LOG_URL }}
           FAILED_URLS: ${{ steps.failed_urls.outputs.failed_urls }}
         run: |
-          SUMMARY="$(node scripts/ci-failed-tests-summary.js || echo '')"
-
           EMOJI="❓"
           if [ "$STATUS" = "UNSTABLE" ]; then
             EMOJI="⚠️"
@@ -100,16 +98,7 @@ jobs:
             EMOJI="💥"
           fi
 
-          DETAILS="$FAILED_URLS"
-          if [ -n "$SUMMARY" ]; then
-            if [ -n "$DETAILS" ]; then
-              DETAILS="${DETAILS}"$'\n\n'"${SUMMARY}"
-            else
-              DETAILS="${SUMMARY}"
-            fi
-          fi
-
-          DETAILS_TRIMMED="$(printf '%s' "$DETAILS" | head -c 3000)"
+          DETAILS_TRIMMED="$(printf '%s' "$FAILED_URLS" | head -c 3000)"
 
           MESSAGE="${EMOJI} ${TEST_NAME}: ${STATUS}"$'\n'"Run: ${LOG_URL}"
 
