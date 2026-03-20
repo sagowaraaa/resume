@@ -1,7 +1,7 @@
 // tests/regression/production/production.regression.spec.ts
 
 import { test } from "@playwright/test";
-import { BASE_URL, TEST_IDS } from "./constants";
+import { BASE_URL, LTL_URL_2_200, TEST_IDS } from "./constants";
 import {
   closeCookiesIfPresent,
   pickCityByClicks,

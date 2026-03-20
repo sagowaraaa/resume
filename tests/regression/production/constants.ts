@@ -1,6 +1,9 @@
 // tests/regression/production/constants.ts
 
 export const BASE_URL = "https://ot.do/";
+export const LTL_URL_2_200 = "https://ot.do/ltl/search/992c6a3e-e1d3-4a01-bde7-ea24436c3fd7?dk=717.75&ftlRfqId=6ddf1395-2063-4b86-9dd3-efdeb246bff8&airRfqId=34c22076-21d5-465d-8926-62862a0be798";
+export const LTL_URL_1_60 =
+  "https://ot.do/ltl/search/16219fef-d71d-4102-a081-dd0a9b64e6d3?dk=717.75&ftlRfqId=dd748fbc-7f48-459e-8607-fe8bdd44d0b6&airRfqId=cb9c8dbf-6ab3-424d-88b4-c768733d1fae";
 
 export const byTestId = (id: string) => `[data-test-id="${id}"]`;
 

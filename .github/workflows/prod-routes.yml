@@ -1,0 +1,130 @@
+name: 13. Prod routes regression
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 */6 * * *" # каждые 6 часов (UTC)
+
+env:
+  TEST_NAME: "Prod routes regression"
+  LOG_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+jobs:
+  prod-routes:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: prod-routes
+      cancel-in-progress: true
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Java (for Allure)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+
+      - name: Clean old test results
+        run: rm -rf test-results allure-results allure-report
+
+      - name: Run routes tests (chromium)
+        run: npm run test:prod:routes
+
+      - name: Compute CI status
+        if: always()
+        id: ci_status
+        run: |
+          STATUS=$(node scripts/ci-status.js)
+          echo "status=$STATUS" >> "$GITHUB_OUTPUT"
+
+      - name: Collect failed test URLs
+        if: always()
+        id: failed_urls
+        shell: bash
+        run: |
+          FAILED_URLS=""
+          if find test-results -type f -name "failed-url.txt" | grep -q .; then
+            FAILED_URLS="$(find test-results -type f -name 'failed-url.txt' -exec cat {} \;)"
+          fi
+
+          {
+            echo "failed_urls<<EOF"
+            echo "$FAILED_URLS"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Generate Allure report
+        if: always() && (steps.ci_status.outputs.status == 'UNSTABLE' || steps.ci_status.outputs.status == 'FAILURE')
+        run: npm run allure:generate
+
+      - name: Upload Allure report
+        if: always() && (steps.ci_status.outputs.status == 'UNSTABLE' || steps.ci_status.outputs.status == 'FAILURE')
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report-prod-routes
+          path: allure-report
+
+      - name: Zip Allure report
+        if: always() && (steps.ci_status.outputs.status == 'UNSTABLE' || steps.ci_status.outputs.status == 'FAILURE')
+        run: zip -r allure-report.zip allure-report
+
+      - name: Send message to Telegram (only unstable/failure)
+        if: always() && (steps.ci_status.outputs.status == 'UNSTABLE' || steps.ci_status.outputs.status == 'FAILURE')
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          STATUS: ${{ steps.ci_status.outputs.status }}
+          TEST_NAME: ${{ env.TEST_NAME }}
+          LOG_URL: ${{ env.LOG_URL }}
+          FAILED_URLS: ${{ steps.failed_urls.outputs.failed_urls }}
+        run: |
+          SUMMARY="$(node scripts/ci-failed-tests-summary.js || echo '')"
+
+          EMOJI="❓"
+          if [ "$STATUS" = "UNSTABLE" ]; then
+            EMOJI="⚠️"
+          elif [ "$STATUS" = "FAILURE" ]; then
+            EMOJI="💥"
+          fi
+
+          MESSAGE="${EMOJI} ${TEST_NAME}: ${STATUS}"$'\n'"Run: ${LOG_URL}"
+
+          if [ -n "$FAILED_URLS" ]; then
+            MESSAGE="${MESSAGE}"$'\n\n'"${FAILED_URLS}"
+          fi
+
+          if [ -n "$SUMMARY" ]; then
+            MESSAGE="${MESSAGE}"$'\n\n'"${SUMMARY}"
+          fi
+
+          curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            -d chat_id="${TELEGRAM_CHAT_ID}" \
+            --data-urlencode text="$MESSAGE"
+
+      - name: Send Allure report to Telegram (only unstable/failure)
+        if: always() && (steps.ci_status.outputs.status == 'UNSTABLE' || steps.ci_status.outputs.status == 'FAILURE')
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_ROUTES_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_ROUTES_CHAT_ID }}
+          STATUS: ${{ steps.ci_status.outputs.status }}
+          TEST_NAME: ${{ env.TEST_NAME }}
+        run: |
+          SHORT_CAPTION="📎 ${TEST_NAME}: ${STATUS}"
+
+          curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
+            -F chat_id="${TELEGRAM_CHAT_ID}" \
+            -F document="@allure-report.zip" \
+            -F caption="$SHORT_CAPTION"

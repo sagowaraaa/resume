@@ -12,7 +12,8 @@
     "sitespeed:mobile:cold": "node scripts/sitespeed.mjs mobile cold",
     "sitespeed:mobile:warm": "node scripts/sitespeed.mjs mobile warm",
     "sitespeed:all": "npm run sitespeed:desktop:cold && npm run sitespeed:desktop:warm && npm run sitespeed:mobile:cold && npm run sitespeed:mobile:warm",
-    "test:prod:metrica": "playwright test tests/regression/production/metrica.regression.spec.ts --project=chromium --workers=1"
+    "test:prod:metrica": "playwright test tests/regression/production/metrica.regression.spec.ts --project=chromium --workers=1",
+    "test:prod:routes": "playwright test tests/regression/production/routes.regression.spec.ts --project=chromium --workers=14"
   },
   "repository": {
     "type": "git",
