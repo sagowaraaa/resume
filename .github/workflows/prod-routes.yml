@@ -57,7 +57,7 @@ jobs:
         run: |
           FAILED_URLS=""
           if find test-results -type f -name "failed-url.txt" | grep -q .; then
-            FAILED_URLS="$(find test-results -type f -name 'failed-url.txt' -exec cat {} \;)"
+            FAILED_URLS="$(find test-results -type f -name 'failed-url.txt' | sort | xargs cat)"
           fi
 
           {
@@ -100,14 +100,21 @@ jobs:
             EMOJI="💥"
           fi
 
-          MESSAGE="${EMOJI} ${TEST_NAME}: ${STATUS}"$'\n'"Run: ${LOG_URL}"
-
-          if [ -n "$FAILED_URLS" ]; then
-            MESSAGE="${MESSAGE}"$'\n\n'"${FAILED_URLS}"
+          DETAILS="$FAILED_URLS"
+          if [ -n "$SUMMARY" ]; then
+            if [ -n "$DETAILS" ]; then
+              DETAILS="${DETAILS}"$'\n\n'"${SUMMARY}"
+            else
+              DETAILS="${SUMMARY}"
+            fi
           fi
 
-          if [ -n "$SUMMARY" ]; then
-            MESSAGE="${MESSAGE}"$'\n\n'"${SUMMARY}"
+          DETAILS_TRIMMED="$(printf '%s' "$DETAILS" | head -c 3000)"
+
+          MESSAGE="${EMOJI} ${TEST_NAME}: ${STATUS}"$'\n'"Run: ${LOG_URL}"
+
+          if [ -n "$DETAILS_TRIMMED" ]; then
+            MESSAGE="${MESSAGE}"$'\n\n'"${DETAILS_TRIMMED}"
           fi
 
           curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \

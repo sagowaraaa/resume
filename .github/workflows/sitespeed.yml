@@ -1,5 +1,3 @@
-name: Sitespeed (desktop+mobile) + Telegram
-
 on:
   workflow_dispatch:
   # schedule:
@@ -17,6 +15,8 @@ jobs:
       OUT: sitespeed-reports
       RUNS: "3"
       PREURL: "https://staging.otdo.net/" # прогрев для warm
+      TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+      TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
 
     steps:
       - name: Checkout
@@ -84,10 +84,7 @@ jobs:
             sitespeed-reports/**
 
       - name: Telegram notify (message)
-        if: ${{ secrets.TG_BOT_TOKEN != '' && secrets.TG_CHAT_ID != '' }}
-        env:
-          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
-          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+        if: ${{ env.TG_BOT_TOKEN != '' && env.TG_CHAT_ID != '' }}
         run: |
           RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           TEXT="✅ Sitespeed done
@@ -100,11 +97,7 @@ jobs:
             --data-urlencode "text=${TEXT}" > /dev/null
 
       - name: Telegram notify (attach zip)
-        # если отчёты большие — можно отключить этот шаг
-        if: ${{ secrets.TG_BOT_TOKEN != '' && secrets.TG_CHAT_ID != '' }}
-        env:
-          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
-          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+        if: ${{ env.TG_BOT_TOKEN != '' && env.TG_CHAT_ID != '' }}
         run: |
           curl -sS -X POST "https://api.telegram.org/bot${TG_BOT_TOKEN}/sendDocument" \
             -F "chat_id=${TG_CHAT_ID}" \
