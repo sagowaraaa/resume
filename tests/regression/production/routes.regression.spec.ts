@@ -11,6 +11,17 @@ for (const route of routes) {
   test.describe(`Additional services - ${route.name}`, () => {
     test.beforeEach(async ({ page }) => {
       await page.goto(route.url, { waitUntil: "domcontentloaded" });
+
+      const refreshButton = page
+        .locator('[data-state="open"] [data-slot="button"]')
+        .filter({ hasText: "Обновить" })
+        .nth(0);
+
+      if (await refreshButton.isVisible().catch(() => false)) {
+        await refreshButton.click();
+        await page.waitForTimeout(3000);
+      }
+
       await page.waitForTimeout(21000);
     });
 
