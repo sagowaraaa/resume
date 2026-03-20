@@ -15,7 +15,15 @@ for (const route of routes) {
     });
 
     test.afterEach(async ({ page }, testInfo) => {
-      if (testInfo.status !== testInfo.expectedStatus) {
+      const configuredRetries =
+        typeof testInfo.project.retries === "number"
+          ? testInfo.project.retries
+          : 0;
+
+      const isFailed = testInfo.status !== testInfo.expectedStatus;
+      const isFinalAttempt = testInfo.retry === configuredRetries;
+
+      if (isFailed && isFinalAttempt) {
         const failedUrlPath = testInfo.outputPath("failed-url.txt");
 
         const rawErrorMessage =
@@ -26,12 +34,13 @@ for (const route of routes) {
 
         const cleanErrorMessage = rawErrorMessage
           .replace(/\u001b\[[0-9;]*m/g, "")
+          .replace(/^Error:\s*/i, "")
           .trim();
 
         fs.writeFileSync(
           failedUrlPath,
           `${testInfo.title} - FAILED\nURL: ${page.url()}\n\nError: ${cleanErrorMessage}\n`,
-          "utf-8"
+          "utf-8",
         );
 
         await testInfo.attach("failed-url", {
@@ -50,15 +59,17 @@ for (const route of routes) {
       await wernerLogo.click();
 
       await expect(
-        page.getByRole("heading", { name: "Подробнее о предложении" })
+        page.getByRole("heading", { name: "Подробнее о предложении" }),
       ).toBeVisible();
 
       const dialogCount = await page.getByRole("dialog").count();
       const scope =
-        dialogCount > 0 ? page.getByRole("dialog").nth(0) : page.locator("body");
+        dialogCount > 0
+          ? page.getByRole("dialog").nth(0)
+          : page.locator("body");
 
       await expect(
-        scope.getByRole("heading", { name: "Дополнительные услуги" })
+        scope.getByRole("heading", { name: "Дополнительные услуги" }),
       ).toBeVisible();
 
       const services = [
@@ -85,12 +96,14 @@ for (const route of routes) {
 
       if (missingServices.length > 0) {
         throw new Error(
-          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`
+          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`,
         );
       }
     });
 
-    test("Главтрасса: отображаются все дополнительные услуги", async ({ page }) => {
+    test("Главтрасса: отображаются все дополнительные услуги", async ({
+      page,
+    }) => {
       const glavtrassaLogo = page
         .locator('img[alt="Логотип ТК Главтрасса"]')
         .nth(0);
@@ -99,15 +112,17 @@ for (const route of routes) {
       await glavtrassaLogo.click();
 
       await expect(
-        page.getByRole("heading", { name: "Подробнее о предложении" })
+        page.getByRole("heading", { name: "Подробнее о предложении" }),
       ).toBeVisible();
 
       const dialogCount = await page.getByRole("dialog").count();
       const scope =
-        dialogCount > 0 ? page.getByRole("dialog").nth(0) : page.locator("body");
+        dialogCount > 0
+          ? page.getByRole("dialog").nth(0)
+          : page.locator("body");
 
       await expect(
-        scope.getByRole("heading", { name: "Дополнительные услуги" })
+        scope.getByRole("heading", { name: "Дополнительные услуги" }),
       ).toBeVisible();
 
       const services = [
@@ -131,7 +146,7 @@ for (const route of routes) {
 
       if (missingServices.length > 0) {
         throw new Error(
-          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`
+          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`,
         );
       }
     });
@@ -145,15 +160,17 @@ for (const route of routes) {
       await ctsLogo.click();
 
       await expect(
-        page.getByRole("heading", { name: "Подробнее о предложении" })
+        page.getByRole("heading", { name: "Подробнее о предложении" }),
       ).toBeVisible();
 
       const dialogCount = await page.getByRole("dialog").count();
       const scope =
-        dialogCount > 0 ? page.getByRole("dialog").nth(0) : page.locator("body");
+        dialogCount > 0
+          ? page.getByRole("dialog").nth(0)
+          : page.locator("body");
 
       await expect(
-        scope.getByRole("heading", { name: "Дополнительные услуги" })
+        scope.getByRole("heading", { name: "Дополнительные услуги" }),
       ).toBeVisible();
 
       const services = [
@@ -175,7 +192,7 @@ for (const route of routes) {
 
       if (missingServices.length > 0) {
         throw new Error(
-          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`
+          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`,
         );
       }
     });
@@ -187,15 +204,17 @@ for (const route of routes) {
       await bsdLogo.click();
 
       await expect(
-        page.getByRole("heading", { name: "Подробнее о предложении" })
+        page.getByRole("heading", { name: "Подробнее о предложении" }),
       ).toBeVisible();
 
       const dialogCount = await page.getByRole("dialog").count();
       const scope =
-        dialogCount > 0 ? page.getByRole("dialog").nth(0) : page.locator("body");
+        dialogCount > 0
+          ? page.getByRole("dialog").nth(0)
+          : page.locator("body");
 
       await expect(
-        scope.getByRole("heading", { name: "Дополнительные услуги" })
+        scope.getByRole("heading", { name: "Дополнительные услуги" }),
       ).toBeVisible();
 
       const services = [
@@ -219,29 +238,31 @@ for (const route of routes) {
 
       if (missingServices.length > 0) {
         throw new Error(
-          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`
+          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`,
         );
       }
     });
 
-    test("Возовоз: отображаются все дополнительные услуги", async ({ page }) => {
-      const vozovozLogo = page
-        .locator('img[alt="Логотип ТК Возовоз"]')
-        .nth(0);
+    test("Возовоз: отображаются все дополнительные услуги", async ({
+      page,
+    }) => {
+      const vozovozLogo = page.locator('img[alt="Логотип ТК Возовоз"]').nth(0);
 
       await expect(vozovozLogo).toBeVisible({ timeout: 30000 });
       await vozovozLogo.click();
 
       await expect(
-        page.getByRole("heading", { name: "Подробнее о предложении" })
+        page.getByRole("heading", { name: "Подробнее о предложении" }),
       ).toBeVisible();
 
       const dialogCount = await page.getByRole("dialog").count();
       const scope =
-        dialogCount > 0 ? page.getByRole("dialog").nth(0) : page.locator("body");
+        dialogCount > 0
+          ? page.getByRole("dialog").nth(0)
+          : page.locator("body");
 
       await expect(
-        scope.getByRole("heading", { name: "Дополнительные услуги" })
+        scope.getByRole("heading", { name: "Дополнительные услуги" }),
       ).toBeVisible();
 
       const services = [
@@ -266,12 +287,14 @@ for (const route of routes) {
 
       if (missingServices.length > 0) {
         throw new Error(
-          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`
+          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`,
         );
       }
     });
 
-    test("Новая Линия: отображаются все дополнительные услуги", async ({ page }) => {
+    test("Новая Линия: отображаются все дополнительные услуги", async ({
+      page,
+    }) => {
       const newLineLogo = page
         .locator('img[alt="Логотип ТК Новая Линия"]')
         .nth(0);
@@ -280,15 +303,17 @@ for (const route of routes) {
       await newLineLogo.click();
 
       await expect(
-        page.getByRole("heading", { name: "Подробнее о предложении" })
+        page.getByRole("heading", { name: "Подробнее о предложении" }),
       ).toBeVisible();
 
       const dialogCount = await page.getByRole("dialog").count();
       const scope =
-        dialogCount > 0 ? page.getByRole("dialog").nth(0) : page.locator("body");
+        dialogCount > 0
+          ? page.getByRole("dialog").nth(0)
+          : page.locator("body");
 
       await expect(
-        scope.getByRole("heading", { name: "Дополнительные услуги" })
+        scope.getByRole("heading", { name: "Дополнительные услуги" }),
       ).toBeVisible();
 
       const services = [
@@ -314,29 +339,31 @@ for (const route of routes) {
 
       if (missingServices.length > 0) {
         throw new Error(
-          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`
+          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`,
         );
       }
     });
 
-    test("РТК Базис: отображается дополнительная услуга Обрешетка", async ({ page }) => {
-      const basisLogo = page
-        .locator('img[alt="Логотип ТК РТК Базис"]')
-        .nth(0);
+    test("РТК Базис: отображается дополнительная услуга Обрешетка", async ({
+      page,
+    }) => {
+      const basisLogo = page.locator('img[alt="Логотип ТК РТК Базис"]').nth(0);
 
       await expect(basisLogo).toBeVisible({ timeout: 30000 });
       await basisLogo.click();
 
       await expect(
-        page.getByRole("heading", { name: "Подробнее о предложении" })
+        page.getByRole("heading", { name: "Подробнее о предложении" }),
       ).toBeVisible();
 
       const dialogCount = await page.getByRole("dialog").count();
       const scope =
-        dialogCount > 0 ? page.getByRole("dialog").nth(0) : page.locator("body");
+        dialogCount > 0
+          ? page.getByRole("dialog").nth(0)
+          : page.locator("body");
 
       await expect(
-        scope.getByRole("heading", { name: "Дополнительные услуги" })
+        scope.getByRole("heading", { name: "Дополнительные услуги" }),
       ).toBeVisible();
 
       const services = ["Обрешетка"];
@@ -354,12 +381,14 @@ for (const route of routes) {
 
       if (missingServices.length > 0) {
         throw new Error(
-          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`
+          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`,
         );
       }
     });
 
-    test("Курьер Сервис Экспресс: отображаются все дополнительные услуги", async ({ page }) => {
+    test("Курьер Сервис Экспресс: отображаются все дополнительные услуги", async ({
+      page,
+    }) => {
       const cseLogo = page
         .locator('img[alt="Логотип ТК Курьер Сервис Экспресс"]')
         .nth(0);
@@ -368,15 +397,17 @@ for (const route of routes) {
       await cseLogo.click();
 
       await expect(
-        page.getByRole("heading", { name: "Подробнее о предложении" })
+        page.getByRole("heading", { name: "Подробнее о предложении" }),
       ).toBeVisible();
 
       const dialogCount = await page.getByRole("dialog").count();
       const scope =
-        dialogCount > 0 ? page.getByRole("dialog").nth(0) : page.locator("body");
+        dialogCount > 0
+          ? page.getByRole("dialog").nth(0)
+          : page.locator("body");
 
       await expect(
-        scope.getByRole("heading", { name: "Дополнительные услуги" })
+        scope.getByRole("heading", { name: "Дополнительные услуги" }),
       ).toBeVisible();
 
       const services = [
@@ -398,7 +429,7 @@ for (const route of routes) {
 
       if (missingServices.length > 0) {
         throw new Error(
-          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`
+          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`,
         );
       }
     });
@@ -410,15 +441,17 @@ for (const route of routes) {
       await cdekLogo.click();
 
       await expect(
-        page.getByRole("heading", { name: "Подробнее о предложении" })
+        page.getByRole("heading", { name: "Подробнее о предложении" }),
       ).toBeVisible();
 
       const dialogCount = await page.getByRole("dialog").count();
       const scope =
-        dialogCount > 0 ? page.getByRole("dialog").nth(0) : page.locator("body");
+        dialogCount > 0
+          ? page.getByRole("dialog").nth(0)
+          : page.locator("body");
 
       await expect(
-        scope.getByRole("heading", { name: "Дополнительные услуги" })
+        scope.getByRole("heading", { name: "Дополнительные услуги" }),
       ).toBeVisible();
 
       const services = ["Пузырчатая пленка", "Страхование"];
@@ -436,7 +469,7 @@ for (const route of routes) {
 
       if (missingServices.length > 0) {
         throw new Error(
-          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`
+          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`,
         );
       }
     });
