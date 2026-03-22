@@ -2,6 +2,8 @@ name: 13. Prod routes regression
 
 on:
   workflow_dispatch:
+    schedule:
+    - cron: "0 */12 * * *" # каждые 3 часа (UTC)
 
 
 env:

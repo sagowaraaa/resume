@@ -9,21 +9,27 @@ const routes = [
 
 for (const route of routes) {
   test.describe(`Additional services - ${route.name}`, () => {
-    test.beforeEach(async ({ page }) => {
-      await page.goto(route.url, { waitUntil: "domcontentloaded" });
+test.beforeEach(async ({ page }) => {
+  await page.goto(route.url, { waitUntil: "domcontentloaded" });
 
-      const refreshButton = page
-        .locator('[data-state="open"] [data-slot="button"]')
-        .filter({ hasText: "Обновить" })
-        .nth(0);
+  const refreshButton = page
+    .locator('button[data-slot="button"]')
+    .filter({ hasText: /^Обновить$/ })
+    .last();
 
-      if (await refreshButton.isVisible().catch(() => false)) {
-        await refreshButton.click();
-        await page.waitForTimeout(3000);
-      }
+  try {
+    await refreshButton.waitFor({ state: "visible", timeout: 10000 });
 
-      await page.waitForTimeout(21000);
-    });
+    await refreshButton.evaluate((el: HTMLButtonElement) => el.click());
+
+    await page.waitForTimeout(3000);
+  } catch {
+    // если кнопки нет — продолжаем тест
+  }
+
+  await page.waitForTimeout(21000);
+});
+
 
     test.afterEach(async ({ page }, testInfo) => {
       const configuredRetries =
