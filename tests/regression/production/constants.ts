@@ -6,6 +6,7 @@ export const LTL_URL_1_60 =
   "https://ot.do/ltl/search/16219fef-d71d-4102-a081-dd0a9b64e6d3?dk=717.75&ftlRfqId=dd748fbc-7f48-459e-8607-fe8bdd44d0b6&airRfqId=cb9c8dbf-6ab3-424d-88b4-c768733d1fae";
 export const FTL_URL_20T_TENT_PROGRUZ_RUTRANS =
   "https://ot.do/ftl/search/ca24bf22-fd45-45fe-a212-bb5f4c4b846e?vs=xl&vb=tent";
+export const FTL_URL_20T_TENT_CHELYABINSK_MOSCOW = "https://ot.do/ftl/search/65c26018-e15b-4101-979a-26309fc0c488?vs=xl&vb=tent";
 
 export const byTestId = (id: string) => `[data-test-id="${id}"]`;
 

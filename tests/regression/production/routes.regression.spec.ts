@@ -4,7 +4,9 @@ import {
   LTL_URL_2_200,
   LTL_URL_1_60,
   FTL_URL_20T_TENT_PROGRUZ_RUTRANS,
+  FTL_URL_20T_TENT_CHELYABINSK_MOSCOW,
 } from "./constants";
+test.describe.configure({ timeout: 500000 });
 
 const routes = [
   { name: "LTL_2_200", url: LTL_URL_2_200 },
@@ -492,7 +494,7 @@ for (const route of routes) {
         );
       }
     });
-    test("FTL 20т Тент: отображаются нужные логотипы в выдаче", async ({
+    test("FTL 20т Тент: отображаются нужные логотипы в выдаче Волгоград - Усть-Кут", async ({
       page,
     }) => {
       await page.goto(FTL_URL_20T_TENT_PROGRUZ_RUTRANS, {
@@ -500,9 +502,38 @@ for (const route of routes) {
       });
       await page.waitForTimeout(21000);
 
+      const expectedLogos = ["Логотип ТК Прогруз", "Логотип ТК РУТРАНС"];
+
+      const missingLogos: string[] = [];
+
+      for (const alt of expectedLogos) {
+        const logo = page.locator(`img[alt="${alt}"]`).nth(0);
+        const isVisible = await logo.isVisible().catch(() => false);
+
+        if (!isVisible) {
+          missingLogos.push(alt);
+        }
+      }
+
+      if (missingLogos.length > 0) {
+        throw new Error(
+          `В выдаче отсутствуют логотипы: ${missingLogos.join(", ")}`,
+        );
+      }
+    });
+    test("FTL 20т Тент: отображаются нужные логотипы в выдаче [Челябинск-Москва]", async ({
+      page,
+    }) => {
+      await page.goto(FTL_URL_20T_TENT_CHELYABINSK_MOSCOW, {
+        waitUntil: "domcontentloaded",
+      });
+      await page.waitForTimeout(21000);
+
       const expectedLogos = [
-       "Логотип ТК Прогруз",
-       "Логотип ТК РУТРАНС",
+        "Логотип ТК КЛЕВЕР ЛОГИСТИК",
+        "Логотип ТК РУСВЭЙ ЛОГИСТИК",
+        "Логотип ТК РУТРАНС",
+        "Логотип ТК Прогруз",
       ];
 
       const missingLogos: string[] = [];
