@@ -1,557 +1,531 @@
-import { test, expect } from "@playwright/test";
+import {
+  test,
+  expect,
+  type Locator,
+  type Page,
+  type TestInfo,
+} from "@playwright/test";
 import fs from "fs";
 import {
-  LTL_URL_2_200,
-  LTL_URL_1_60,
+  LTL_URL_2_200_MSK_SPB,
+  LTL_URL_1_60_MSK_SPB,
   FTL_URL_20T_TENT_PROGRUZ_RUTRANS,
   FTL_URL_20T_TENT_CHELYABINSK_MOSCOW,
+  AIR_URL_3_100_MSK_SPB,
+  AIR_URL_5_400_KZN_MSK,
+  LTL_URL_2_200_MSK_KGD_GURJEVSK,
 } from "./constants";
+
 test.describe.configure({ timeout: 500000 });
 
-const routes = [
-  { name: "LTL_2_200", url: LTL_URL_2_200 },
-  { name: "LTL_1_60", url: LTL_URL_1_60 },
+const SCROLL_STEP_PX = 1200;
+const SCROLL_PAUSE_MS = 500;
+const MAX_SCROLL_ATTEMPTS = 8;
+
+// scroll для lazy
+async function scrollUntilVisible(
+  page: Page,
+  locator: Locator,
+): Promise<boolean> {
+  let isVisible = await locator.isVisible().catch(() => false);
+
+  if (isVisible) {
+    return true;
+  }
+
+  for (let i = 0; i < MAX_SCROLL_ATTEMPTS; i++) {
+    await page.mouse.wheel(0, SCROLL_STEP_PX);
+    await page.waitForTimeout(SCROLL_PAUSE_MS);
+
+    isVisible = await locator.isVisible().catch(() => false);
+
+    if (isVisible) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+type AdditionalServicesCarrier = {
+  carrierName: string;
+  logoAlt: string;
+  services: string[];
+};
+
+type LtlAdditionalServicesCase = {
+  routeName: string;
+  url: string;
+  carriers: AdditionalServicesCarrier[];
+};
+
+type LogoCase = {
+  name: string;
+  url: string;
+  expectedLogos: string[];
+};
+
+// Кейсы для LTL additional services храним по маршрутам.
+// Это удобно, когда набор перевозчиков и/или набор доп. услуг отличается от маршрута к маршруту.
+// Если появится новый маршрут — добавляем новый объект в массив.
+// Если на конкретном маршруте есть уникальный перевозчик (например, Сократ только для Калининграда) —
+// добавляем его только в carriers этого маршрута.
+const ltlAdditionalServicesCases: LtlAdditionalServicesCase[] = [
+  {
+    routeName: "LTL_2_200_MSK_SPB",
+    url: LTL_URL_2_200_MSK_SPB,
+    carriers: [
+      {
+        carrierName: "Werner",
+        logoAlt: "Логотип ТК Вернер Логистика",
+        services: [
+          "Обрешетка",
+          "Паллетный борт",
+          "Пузырчатая пленка",
+          "Мягкая упаковка (стрейч-пленка)",
+          "Паллетирование",
+          "Возврат документов",
+          "Сейф-пакет для документов",
+          "Страхование",
+        ],
+      },
+      {
+        carrierName: "Главтрасса",
+        logoAlt: "Логотип ТК Главтрасса",
+        services: [
+          "Пузырчатая пленка",
+          "Мягкая упаковка (стрейч-пленка)",
+          "Паллетирование",
+          "Возврат документов",
+          "Страхование",
+        ],
+      },
+      {
+        carrierName: "ЦТС",
+        logoAlt: "Логотип ТК Центральная Транспортная Служба (ЦТС)",
+        services: [
+          "Пузырчатая пленка",
+          "Мягкая упаковка (стрейч-пленка)",
+          "Страхование",
+        ],
+      },
+      {
+        carrierName: "БСД",
+        logoAlt: "Логотип ТК БСД",
+        services: [
+          "Пузырчатая пленка",
+          "Мягкая упаковка (стрейч-пленка)",
+          "Паллетирование",
+          "Возврат документов",
+          "Страхование",
+        ],
+      },
+      {
+        carrierName: "Возовоз",
+        logoAlt: "Логотип ТК Возовоз",
+        services: [
+          "Обрешетка",
+          "Паллетный борт",
+          "Пузырчатая пленка",
+          "Мягкая упаковка (стрейч-пленка)",
+          "Паллетирование",
+          "Страхование",
+        ],
+      },
+      {
+        carrierName: "Новая Линия",
+        logoAlt: "Логотип ТК Новая Линия",
+        services: [
+          "Обрешетка",
+          "Паллетный борт",
+          "Пузырчатая пленка",
+          "Мягкая упаковка (стрейч-пленка)",
+          "Паллетирование",
+          "Возврат документов",
+        ],
+      },
+      {
+        carrierName: "РТК Базис",
+        logoAlt: "Логотип ТК РТК Базис",
+        services: ["Обрешетка"],
+      },
+      {
+        carrierName: "Курьер Сервис Экспресс",
+        logoAlt: "Логотип ТК Курьер Сервис Экспресс",
+        services: [
+          "Пузырчатая пленка",
+          "Мягкая упаковка (стрейч-пленка)",
+          "Страхование",
+        ],
+      },
+      {
+        carrierName: "СДЭК",
+        logoAlt: "Логотип ТК СДЭК",
+        services: ["Пузырчатая пленка", "Страхование"],
+      },
+    ],
+  },
+  {
+    routeName: "LTL_1_60_MSK_SPB",
+    url: LTL_URL_1_60_MSK_SPB,
+    carriers: [
+      {
+        carrierName: "Werner",
+        logoAlt: "Логотип ТК Вернер Логистика",
+        services: [
+          "Обрешетка",
+          "Паллетный борт",
+          "Пузырчатая пленка",
+          "Мягкая упаковка (стрейч-пленка)",
+          "Паллетирование",
+          "Возврат документов",
+          "Сейф-пакет для документов",
+          "Страхование",
+        ],
+      },
+      {
+        carrierName: "Главтрасса",
+        logoAlt: "Логотип ТК Главтрасса",
+        services: [
+          "Пузырчатая пленка",
+          "Мягкая упаковка (стрейч-пленка)",
+          "Паллетирование",
+          "Возврат документов",
+          "Страхование",
+        ],
+      },
+      {
+        carrierName: "ЦТС",
+        logoAlt: "Логотип ТК Центральная Транспортная Служба (ЦТС)",
+        services: [
+          "Пузырчатая пленка",
+          "Мягкая упаковка (стрейч-пленка)",
+          "Страхование",
+        ],
+      },
+      {
+        carrierName: "БСД",
+        logoAlt: "Логотип ТК БСД",
+        services: [
+          "Пузырчатая пленка",
+          "Мягкая упаковка (стрейч-пленка)",
+          "Паллетирование",
+          "Возврат документов",
+          "Страхование",
+        ],
+      },
+      {
+        carrierName: "Возовоз",
+        logoAlt: "Логотип ТК Возовоз",
+        services: [
+          "Обрешетка",
+          "Паллетный борт",
+          "Пузырчатая пленка",
+          "Мягкая упаковка (стрейч-пленка)",
+          "Паллетирование",
+          "Страхование",
+        ],
+      },
+      {
+        carrierName: "Новая Линия",
+        logoAlt: "Логотип ТК Новая Линия",
+        services: [
+          "Обрешетка",
+          "Паллетный борт",
+          "Пузырчатая пленка",
+          "Мягкая упаковка (стрейч-пленка)",
+          "Паллетирование",
+          "Возврат документов",
+        ],
+      },
+      {
+        carrierName: "РТК Базис",
+        logoAlt: "Логотип ТК РТК Базис",
+        services: ["Обрешетка"],
+      },
+      {
+        carrierName: "Курьер Сервис Экспресс",
+        logoAlt: "Логотип ТК Курьер Сервис Экспресс",
+        services: [
+          "Пузырчатая пленка",
+          "Мягкая упаковка (стрейч-пленка)",
+          "Страхование",
+        ],
+      },
+      {
+        carrierName: "СДЭК",
+        logoAlt: "Логотип ТК СДЭК",
+        services: ["Пузырчатая пленка", "Страхование"],
+      },
+    ],
+  },
+
+  // Пример того, как будет добавляться отдельный маршрут с собственным набором перевозчиков.
+  // Если у маршрута Москва-Калининград есть уникальный ТК Сократ, он должен жить только здесь.
+  {
+    routeName: "LTL_2_200_MSK_KGD_GURJEVSK",
+    url: LTL_URL_2_200_MSK_KGD_GURJEVSK,
+    carriers: [
+      {
+        carrierName: "Главтрасса",
+        logoAlt: "Логотип ТК Главтрасса",
+        services: [
+          "Обрешетка",
+          "Пузырчатая пленка",
+          "Мягкая упаковка (стрейч-пленка)",
+          "Паллетирование",
+          "Возврат документов",
+          "Страхование",
+        ],
+      },
+      {
+        carrierName: "Werner",
+        logoAlt: "Логотип ТК Вернер Логистика",
+        services: [
+          "Обрешетка",
+          "Паллетный борт",
+          "Пузырчатая пленка",
+          "Мягкая упаковка (стрейч-пленка)",
+          "Паллетирование",
+          "Возврат документов",
+          "Сейф-пакет для документов",
+          "Страхование",
+        ],
+      },
+      {
+        carrierName: "СДЭК",
+        logoAlt: "Логотип ТК СДЭК",
+        services: ["Пузырчатая пленка", "Страхование"],
+      },
+      {
+        carrierName: "Сократ",
+        logoAlt: "Логотип ТК Сократ",
+        services: ["Паллетирование", "Страхование"],
+      },
+      {
+        carrierName: "КИТ",
+        logoAlt: "Логотип ТК КИТ",
+        services: [
+          "Обрешетка",
+          "Пузырчатая пленка",
+          "Мягкая упаковка (стрейч-пленка)",
+          "Паллетирование",
+          "Сейф-пакет для документов",
+          "Страхование",
+        ],
+      },
+      {
+        carrierName: "Курьер Сервис Экспресс",
+        logoAlt: "Логотип ТК Курьер Сервис Экспресс",
+        services: ["Страхование"],
+      },
+    ],
+  },
 ];
 
-for (const route of routes) {
-  test.describe(`Additional services - ${route.name}`, () => {
-    test.beforeEach(async ({ page }) => {
-      await page.goto(route.url, { waitUntil: "domcontentloaded" });
-
-      const refreshButton = page
-        .locator('button[data-slot="button"]')
-        .filter({ hasText: /^Обновить$/ })
-        .last();
-
-      try {
-        await refreshButton.waitFor({ state: "visible", timeout: 10000 });
-
-        await refreshButton.evaluate((el: HTMLButtonElement) => el.click());
-
-        await page.waitForTimeout(3000);
-      } catch {
-        // если кнопки нет — продолжаем тест
-      }
-
-      await page.waitForTimeout(21000);
-    });
-
-    test.afterEach(async ({ page }, testInfo) => {
-      const configuredRetries =
-        typeof testInfo.project.retries === "number"
-          ? testInfo.project.retries
-          : 0;
-
-      const isFailed = testInfo.status !== testInfo.expectedStatus;
-      const isFinalAttempt = testInfo.retry === configuredRetries;
-
-      if (isFailed && isFinalAttempt) {
-        const failedUrlPath = testInfo.outputPath("failed-url.txt");
-
-        const rawErrorMessage =
-          testInfo.errors
-            ?.map((error) => error.message)
-            .filter(Boolean)
-            .join("\n\n") || "Ошибка не найдена";
-
-        const cleanErrorMessage = rawErrorMessage
-          .replace(/\u001b\[[0-9;]*m/g, "")
-          .replace(/^Error:\s*/i, "")
-          .trim();
-
-        fs.writeFileSync(
-          failedUrlPath,
-          `${testInfo.title} - FAILED\nURL: ${page.url()}\n\nError: ${cleanErrorMessage}\n`,
-          "utf-8",
-        );
-
-        await testInfo.attach("failed-url", {
-          path: failedUrlPath,
-          contentType: "text/plain",
-        });
-      }
-    });
-
-    test("Werner: отображаются все дополнительные услуги", async ({ page }) => {
-      const wernerLogo = page
-        .locator('img[alt="Логотип ТК Вернер Логистика"]')
-        .nth(0);
-
-      await expect(wernerLogo).toBeVisible({ timeout: 30000 });
-      await wernerLogo.click();
-
-      await expect(
-        page.getByRole("heading", { name: "Подробнее о предложении" }),
-      ).toBeVisible();
-
-      const dialogCount = await page.getByRole("dialog").count();
-      const scope =
-        dialogCount > 0
-          ? page.getByRole("dialog").nth(0)
-          : page.locator("body");
-
-      await expect(
-        scope.getByRole("heading", { name: "Дополнительные услуги" }),
-      ).toBeVisible();
-
-      const services = [
-        "Обрешетка",
-        "Паллетный борт",
-        "Пузырчатая пленка",
-        "Мягкая упаковка (стрейч-пленка)",
-        "Паллетирование",
-        "Возврат документов",
-        "Сейф-пакет для документов",
-        "Страхование",
-      ];
-
-      const missingServices: string[] = [];
-
-      for (const service of services) {
-        const isVisible = await scope
-          .getByText(service, { exact: true })
-          .isVisible()
-          .catch(() => false);
-
-        if (!isVisible) missingServices.push(service);
-      }
-
-      if (missingServices.length > 0) {
-        throw new Error(
-          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`,
-        );
-      }
-    });
-
-    test("Главтрасса: отображаются все дополнительные услуги", async ({
-      page,
-    }) => {
-      const glavtrassaLogo = page
-        .locator('img[alt="Логотип ТК Главтрасса"]')
-        .nth(0);
-
-      await expect(glavtrassaLogo).toBeVisible({ timeout: 30000 });
-      await glavtrassaLogo.click();
-
-      await expect(
-        page.getByRole("heading", { name: "Подробнее о предложении" }),
-      ).toBeVisible();
-
-      const dialogCount = await page.getByRole("dialog").count();
-      const scope =
-        dialogCount > 0
-          ? page.getByRole("dialog").nth(0)
-          : page.locator("body");
-
-      await expect(
-        scope.getByRole("heading", { name: "Дополнительные услуги" }),
-      ).toBeVisible();
-
-      const services = [
-        "Пузырчатая пленка",
-        "Мягкая упаковка (стрейч-пленка)",
-        "Паллетирование",
-        "Возврат документов",
-        "Страхование",
-      ];
-
-      const missingServices: string[] = [];
-
-      for (const service of services) {
-        const isVisible = await scope
-          .getByText(service, { exact: true })
-          .isVisible()
-          .catch(() => false);
-
-        if (!isVisible) missingServices.push(service);
-      }
-
-      if (missingServices.length > 0) {
-        throw new Error(
-          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`,
-        );
-      }
-    });
-
-    test("ЦТС: отображаются все дополнительные услуги", async ({ page }) => {
-      const ctsLogo = page
-        .locator('img[alt="Логотип ТК Центральная Транспортная Служба (ЦТС)"]')
-        .nth(0);
-
-      await expect(ctsLogo).toBeVisible({ timeout: 30000 });
-      await ctsLogo.click();
-
-      await expect(
-        page.getByRole("heading", { name: "Подробнее о предложении" }),
-      ).toBeVisible();
-
-      const dialogCount = await page.getByRole("dialog").count();
-      const scope =
-        dialogCount > 0
-          ? page.getByRole("dialog").nth(0)
-          : page.locator("body");
-
-      await expect(
-        scope.getByRole("heading", { name: "Дополнительные услуги" }),
-      ).toBeVisible();
-
-      const services = [
-        "Пузырчатая пленка",
-        "Мягкая упаковка (стрейч-пленка)",
-        "Страхование",
-      ];
-
-      const missingServices: string[] = [];
-
-      for (const service of services) {
-        const isVisible = await scope
-          .getByText(service, { exact: true })
-          .isVisible()
-          .catch(() => false);
-
-        if (!isVisible) missingServices.push(service);
-      }
-
-      if (missingServices.length > 0) {
-        throw new Error(
-          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`,
-        );
-      }
-    });
-
-    test("БСД: отображаются все дополнительные услуги", async ({ page }) => {
-      const bsdLogo = page.locator('img[alt="Логотип ТК БСД"]').nth(0);
-
-      await expect(bsdLogo).toBeVisible({ timeout: 30000 });
-      await bsdLogo.click();
-
-      await expect(
-        page.getByRole("heading", { name: "Подробнее о предложении" }),
-      ).toBeVisible();
-
-      const dialogCount = await page.getByRole("dialog").count();
-      const scope =
-        dialogCount > 0
-          ? page.getByRole("dialog").nth(0)
-          : page.locator("body");
-
-      await expect(
-        scope.getByRole("heading", { name: "Дополнительные услуги" }),
-      ).toBeVisible();
-
-      const services = [
-        "Пузырчатая пленка",
-        "Мягкая упаковка (стрейч-пленка)",
-        "Паллетирование",
-        "Возврат документов",
-        "Страхование",
-      ];
-
-      const missingServices: string[] = [];
-
-      for (const service of services) {
-        const isVisible = await scope
-          .getByText(service, { exact: true })
-          .isVisible()
-          .catch(() => false);
-
-        if (!isVisible) missingServices.push(service);
-      }
-
-      if (missingServices.length > 0) {
-        throw new Error(
-          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`,
-        );
-      }
-    });
-
-    test("Возовоз: отображаются все дополнительные услуги", async ({
-      page,
-    }) => {
-      const vozovozLogo = page.locator('img[alt="Логотип ТК Возовоз"]').nth(0);
-
-      await expect(vozovozLogo).toBeVisible({ timeout: 30000 });
-      await vozovozLogo.click();
-
-      await expect(
-        page.getByRole("heading", { name: "Подробнее о предложении" }),
-      ).toBeVisible();
-
-      const dialogCount = await page.getByRole("dialog").count();
-      const scope =
-        dialogCount > 0
-          ? page.getByRole("dialog").nth(0)
-          : page.locator("body");
-
-      await expect(
-        scope.getByRole("heading", { name: "Дополнительные услуги" }),
-      ).toBeVisible();
-
-      const services = [
-        "Обрешетка",
-        "Паллетный борт",
-        "Пузырчатая пленка",
-        "Мягкая упаковка (стрейч-пленка)",
-        "Паллетирование",
-        "Страхование",
-      ];
-
-      const missingServices: string[] = [];
-
-      for (const service of services) {
-        const isVisible = await scope
-          .getByText(service, { exact: true })
-          .isVisible()
-          .catch(() => false);
-
-        if (!isVisible) missingServices.push(service);
-      }
-
-      if (missingServices.length > 0) {
-        throw new Error(
-          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`,
-        );
-      }
-    });
-
-    test("Новая Линия: отображаются все дополнительные услуги", async ({
-      page,
-    }) => {
-      const newLineLogo = page
-        .locator('img[alt="Логотип ТК Новая Линия"]')
-        .nth(0);
-
-      await expect(newLineLogo).toBeVisible({ timeout: 30000 });
-      await newLineLogo.click();
-
-      await expect(
-        page.getByRole("heading", { name: "Подробнее о предложении" }),
-      ).toBeVisible();
-
-      const dialogCount = await page.getByRole("dialog").count();
-      const scope =
-        dialogCount > 0
-          ? page.getByRole("dialog").nth(0)
-          : page.locator("body");
-
-      await expect(
-        scope.getByRole("heading", { name: "Дополнительные услуги" }),
-      ).toBeVisible();
-
-      const services = [
-        "Обрешетка",
-        "Паллетный борт",
-        "Пузырчатая пленка",
-        "Мягкая упаковка (стрейч-пленка)",
-        "Паллетирование",
-        "Возврат документов",
-      ];
-
-      const missingServices: string[] = [];
-
-      for (const service of services) {
-        const isVisible = await scope
-          .getByText(service, { exact: true })
-          .isVisible()
-          .catch(() => false);
-
-        if (!isVisible) missingServices.push(service);
-      }
-
-      if (missingServices.length > 0) {
-        throw new Error(
-          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`,
-        );
-      }
-    });
-
-    test("РТК Базис: отображается дополнительная услуга Обрешетка", async ({
-      page,
-    }) => {
-      const basisLogo = page.locator('img[alt="Логотип ТК РТК Базис"]').nth(0);
-
-      await expect(basisLogo).toBeVisible({ timeout: 30000 });
-      await basisLogo.click();
-
-      await expect(
-        page.getByRole("heading", { name: "Подробнее о предложении" }),
-      ).toBeVisible();
-
-      const dialogCount = await page.getByRole("dialog").count();
-      const scope =
-        dialogCount > 0
-          ? page.getByRole("dialog").nth(0)
-          : page.locator("body");
-
-      await expect(
-        scope.getByRole("heading", { name: "Дополнительные услуги" }),
-      ).toBeVisible();
-
-      const services = ["Обрешетка"];
-
-      const missingServices: string[] = [];
-
-      for (const service of services) {
-        const isVisible = await scope
-          .getByText(service, { exact: true })
-          .isVisible()
-          .catch(() => false);
-
-        if (!isVisible) missingServices.push(service);
-      }
-
-      if (missingServices.length > 0) {
-        throw new Error(
-          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`,
-        );
-      }
-    });
-
-    test("Курьер Сервис Экспресс: отображаются все дополнительные услуги", async ({
-      page,
-    }) => {
-      const cseLogo = page
-        .locator('img[alt="Логотип ТК Курьер Сервис Экспресс"]')
-        .nth(0);
-
-      await expect(cseLogo).toBeVisible({ timeout: 30000 });
-      await cseLogo.click();
-
-      await expect(
-        page.getByRole("heading", { name: "Подробнее о предложении" }),
-      ).toBeVisible();
-
-      const dialogCount = await page.getByRole("dialog").count();
-      const scope =
-        dialogCount > 0
-          ? page.getByRole("dialog").nth(0)
-          : page.locator("body");
-
-      await expect(
-        scope.getByRole("heading", { name: "Дополнительные услуги" }),
-      ).toBeVisible();
-
-      const services = [
-        "Пузырчатая пленка",
-        "Мягкая упаковка (стрейч-пленка)",
-        "Страхование",
-      ];
-
-      const missingServices: string[] = [];
-
-      for (const service of services) {
-        const isVisible = await scope
-          .getByText(service, { exact: true })
-          .isVisible()
-          .catch(() => false);
-
-        if (!isVisible) missingServices.push(service);
-      }
-
-      if (missingServices.length > 0) {
-        throw new Error(
-          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`,
-        );
-      }
-    });
-
-    test("СДЭК: отображаются все дополнительные услуги", async ({ page }) => {
-      const cdekLogo = page.locator('img[alt="Логотип ТК СДЭК"]').nth(0);
-
-      await expect(cdekLogo).toBeVisible({ timeout: 30000 });
-      await cdekLogo.click();
-
-      await expect(
-        page.getByRole("heading", { name: "Подробнее о предложении" }),
-      ).toBeVisible();
-
-      const dialogCount = await page.getByRole("dialog").count();
-      const scope =
-        dialogCount > 0
-          ? page.getByRole("dialog").nth(0)
-          : page.locator("body");
-
-      await expect(
-        scope.getByRole("heading", { name: "Дополнительные услуги" }),
-      ).toBeVisible();
-
-      const services = ["Пузырчатая пленка", "Страхование"];
-
-      const missingServices: string[] = [];
-
-      for (const service of services) {
-        const isVisible = await scope
-          .getByText(service, { exact: true })
-          .isVisible()
-          .catch(() => false);
-
-        if (!isVisible) missingServices.push(service);
-      }
-
-      if (missingServices.length > 0) {
-        throw new Error(
-          `Отсутствуют доп. услуги: ${missingServices.join(", ")}`,
-        );
-      }
-    });
-    test("FTL 20т Тент: отображаются нужные логотипы в выдаче Волгоград - Усть-Кут", async ({
-      page,
-    }) => {
-      await page.goto(FTL_URL_20T_TENT_PROGRUZ_RUTRANS, {
-        waitUntil: "domcontentloaded",
-      });
-      await page.waitForTimeout(21000);
-
-      const expectedLogos = ["Логотип ТК Прогруз", "Логотип ТК РУТРАНС"];
-
-      const missingLogos: string[] = [];
-
-      for (const alt of expectedLogos) {
-        const logo = page.locator(`img[alt="${alt}"]`).nth(0);
-        const isVisible = await logo.isVisible().catch(() => false);
-
-        if (!isVisible) {
-          missingLogos.push(alt);
-        }
-      }
-
-      if (missingLogos.length > 0) {
-        throw new Error(
-          `В выдаче отсутствуют логотипы: ${missingLogos.join(", ")}`,
-        );
-      }
-    });
-    test("FTL 20т Тент: отображаются нужные логотипы в выдаче [Челябинск-Москва]", async ({
-      page,
-    }) => {
-      await page.goto(FTL_URL_20T_TENT_CHELYABINSK_MOSCOW, {
-        waitUntil: "domcontentloaded",
-      });
-      await page.waitForTimeout(21000);
-
-      const expectedLogos = [
-        "Логотип ТК КЛЕВЕР ЛОГИСТИК",
-        "Логотип ТК РУСВЭЙ ЛОГИСТИК",
-        "Логотип ТК РУТРАНС",
-        "Логотип ТК Прогруз",
-      ];
-
-      const missingLogos: string[] = [];
-
-      for (const alt of expectedLogos) {
-        const logo = page.locator(`img[alt="${alt}"]`).nth(0);
-        const isVisible = await logo.isVisible().catch(() => false);
-
-        if (!isVisible) {
-          missingLogos.push(alt);
-        }
-      }
-
-      if (missingLogos.length > 0) {
-        throw new Error(
-          `В выдаче отсутствуют логотипы: ${missingLogos.join(", ")}`,
-        );
-      }
-    });
-  });
+// Один кейс = одна выдача + набор логотипов, которые должны присутствовать на странице.
+// Для нового маршрута мониторинга логотипов обычно достаточно добавить новый объект сюда.
+const logoCases: LogoCase[] = [
+  {
+    name: "FTL 20т Тент: отображаются нужные логотипы в выдаче Волгоград - Усть-Кут",
+    url: FTL_URL_20T_TENT_PROGRUZ_RUTRANS,
+    expectedLogos: ["Логотип ТК Прогруз", "Логотип ТК РУТРАНС"],
+  },
+  {
+    name: "FTL 20т Тент: отображаются нужные логотипы в выдаче [Челябинск-Москва]",
+    url: FTL_URL_20T_TENT_CHELYABINSK_MOSCOW,
+    expectedLogos: [
+      "Логотип ТК КЛЕВЕР ЛОГИСТИК",
+      "Логотип ТК РУСВЭЙ ЛОГИСТИК",
+      "Логотип ТК РУТРАНС",
+      "Логотип ТК Прогруз",
+    ],
+  },
+  {
+    name: "AIR 100kg 3m: отображаются нужные логотипы в выдаче [Москва-СПБ]",
+    url: AIR_URL_3_100_MSK_SPB,
+    expectedLogos: [
+      "Логотип ТК Карго Джет",
+      "Логотип ТК Главтрасса",
+      "Логотип ТК КаргоБукинг",
+      "Логотип ТК ТК Старт",
+      "Логотип ТК КИТ",
+    ],
+  },
+  {
+    name: "AIR 400kg 5m: отображаются нужные логотипы в выдаче [Казань-Москва]",
+    url: AIR_URL_5_400_KZN_MSK,
+    expectedLogos: ["Логотип ТК Главтрасса"],
+  },
+  {
+    name: "LTL 500kg 5m: отображаются нужные логотипы в выдаче [Москва-КалининградскаяОбласть п.Заозерье]",
+    url: LTL_URL_2_200_MSK_KGD_GURJEVSK,
+    expectedLogos: [
+      "Логотип ТК Главтрасса",
+      "Логотип ТК Вернер Логистика",
+      "Логотип ТК СДЭК",
+      "Логотип ТК Сократ",
+      "Логотип ТК КИТ",
+      "Логотип ТК Курьер Сервис Экспресс",
+    ],
+  },
+];
+
+async function openSearchAndRefreshIfNeeded(
+  page: Page,
+  url: string,
+): Promise<void> {
+  await page.goto(url, { waitUntil: "domcontentloaded" });
+
+  // Даём странице стартовый буфер после перехода по URL.
+  await page.waitForTimeout(4000);
+
+  const refreshButton = page
+    .locator('button[data-slot="button"]')
+    .filter({ hasText: /^Обновить$/ })
+    .last();
+
+  try {
+    // На части маршрутов после открытия сохраненного поиска нужно отдельно прожать "Обновить".
+    await refreshButton.waitFor({ state: "visible", timeout: 10000 });
+    await refreshButton.evaluate((el: HTMLButtonElement) => el.click());
+    await page.waitForTimeout(3000);
+  } catch {}
+
+  try {
+    const progressbar = page.getByRole("progressbar").last();
+
+    await progressbar.waitFor({ state: "visible", timeout: 10000 });
+    await progressbar.waitFor({ state: "hidden", timeout: 30000 });
+  } catch {
+    // Если progressbar не появился или не удалось дождаться его состояния,
+    // продолжаем тест без падения.
+  }
 }
+
+async function getOfferScope(page: Page, logoAlt: string): Promise<Locator> {
+  const logo = page.locator(`img[alt="${logoAlt}"]:visible`).first();
+
+  await scrollUntilVisible(page, logo);
+  await expect(logo).toBeVisible({ timeout: 30000 });
+  await logo.click();
+
+  await expect(
+    page.getByRole("heading", { name: "Подробнее о предложении" }),
+  ).toBeVisible();
+
+  const dialogs = page.getByRole("dialog");
+  const dialogCount = await dialogs.count();
+
+  return dialogCount > 0 ? dialogs.nth(0) : page.locator("body");
+}
+
+async function assertAdditionalServices(
+  scope: Locator,
+  services: string[],
+): Promise<void> {
+  await expect(
+    scope.getByRole("heading", { name: "Дополнительные услуги" }),
+  ).toBeVisible();
+
+  const missingServices: string[] = [];
+
+  for (const service of services) {
+    const isVisible = await scope
+      .getByText(service, { exact: true })
+      .isVisible()
+      .catch(() => false);
+
+    if (!isVisible) {
+      missingServices.push(service);
+    }
+  }
+
+  if (missingServices.length > 0) {
+    throw new Error(`Отсутствуют доп. услуги: ${missingServices.join(", ")}`);
+  }
+}
+
+async function assertLogosVisible(
+  page: Page,
+  expectedLogos: string[],
+): Promise<void> {
+  const missingLogos: string[] = [];
+
+  for (const alt of expectedLogos) {
+    const logo = page.locator(`img[alt="${alt}"]:visible`).first();
+    const isVisible = await scrollUntilVisible(page, logo);
+
+    if (!isVisible) {
+      missingLogos.push(alt);
+    }
+  }
+
+  if (missingLogos.length > 0) {
+    throw new Error(
+      `В выдаче отсутствуют логотипы: ${missingLogos.join(", ")}`,
+    );
+  }
+}
+
+test.afterEach(async ({ page }, testInfo: TestInfo) => {
+  const configuredRetries =
+    typeof testInfo.project.retries === "number" ? testInfo.project.retries : 0;
+
+  const isFailed = testInfo.status !== testInfo.expectedStatus;
+  const isFinalAttempt = testInfo.retry === configuredRetries;
+
+  if (!isFailed || !isFinalAttempt) {
+    return;
+  }
+
+  const failedUrlPath = testInfo.outputPath("failed-url.txt");
+
+  const rawErrorMessage =
+    testInfo.errors
+      ?.map((error) => error.message)
+      .filter(Boolean)
+      .join("\n\n") || "Ошибка не найдена";
+
+  const cleanErrorMessage = rawErrorMessage
+    .replace(/\u001b\[[0-9;]*m/g, "")
+    .replace(/^(Error:\s*)+/i, "")
+    .trim();
+
+  fs.writeFileSync(
+    failedUrlPath,
+    `${testInfo.title} - FAILED\nURL: ${page.url()}\n\nError: ${cleanErrorMessage}\n`,
+    "utf-8",
+  );
+
+  // Прикладываем URL и текст ошибки только на последней неуспешной попытке,
+  // чтобы в артефактах не было лишнего шума от промежуточных retry.
+  await testInfo.attach("failed-url", {
+    path: failedUrlPath,
+    contentType: "text/plain",
+  });
+});
+
+test.describe("LTL additional services", () => {
+  for (const routeCase of ltlAdditionalServicesCases) {
+    for (const carrier of routeCase.carriers) {
+      test(`${carrier.carrierName}: отображаются все дополнительные услуги [${routeCase.routeName}]`, async ({
+        page,
+      }) => {
+        await openSearchAndRefreshIfNeeded(page, routeCase.url);
+
+        const scope = await getOfferScope(page, carrier.logoAlt);
+        await assertAdditionalServices(scope, carrier.services);
+      });
+    }
+  }
+});
+
+test.describe("Search logos monitoring", () => {
+  for (const logoCase of logoCases) {
+    test(logoCase.name, async ({ page }) => {
+      await openSearchAndRefreshIfNeeded(page, logoCase.url);
+      await assertLogosVisible(page, logoCase.expectedLogos);
+    });
+  }
+});

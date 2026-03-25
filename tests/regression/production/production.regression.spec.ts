@@ -1,7 +1,7 @@
 // tests/regression/production/production.regression.spec.ts
 
 import { test } from "@playwright/test";
-import { BASE_URL, LTL_URL_2_200, TEST_IDS } from "./constants";
+import { BASE_URL, TEST_IDS } from "./constants";
 import {
   closeCookiesIfPresent,
   pickCityByClicks,
@@ -12,27 +12,41 @@ import {
 } from "./helpers";
 
 test.describe("OT.DO — Regression — Production", () => {
-     test.use({
+  test.use({
     viewport: { width: 1920, height: 1080 },
-     });
+  });
   test.beforeEach(async ({ page }) => {
     await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
-    await page.waitForTimeout(3000)
+    await page.waitForTimeout(3000);
     await closeCookiesIfPresent(page);
   });
 
-  test("TC-19 — Москва -> Санкт-Петербург + параметры применены", async ({ page }) => {
+  test("TC-19 — Москва -> Санкт-Петербург + параметры применены", async ({
+    page,
+  }) => {
     await test.step("Откуда: Москва (только клики)", async () => {
-      await pickCityByClicks(page, TEST_IDS.FROM_TRIGGER, TEST_IDS.MOSCOW_SUGGESTION);
+      await pickCityByClicks(
+        page,
+        TEST_IDS.FROM_TRIGGER,
+        TEST_IDS.MOSCOW_SUGGESTION,
+      );
       await expectSelectedCityVisible(page, TEST_IDS.FROM_TRIGGER, "Москва");
     });
 
     await test.step("Куда: Санкт-Петербург (только клики)", async () => {
-      await pickCityByClicks(page, TEST_IDS.TO_TRIGGER, TEST_IDS.SPB_SUGGESTION);
-      await expectSelectedCityVisible(page, TEST_IDS.TO_TRIGGER, "Санкт-Петербург");
+      await pickCityByClicks(
+        page,
+        TEST_IDS.TO_TRIGGER,
+        TEST_IDS.SPB_SUGGESTION,
+      );
+      await expectSelectedCityVisible(
+        page,
+        TEST_IDS.TO_TRIGGER,
+        "Санкт-Петербург",
+      );
     });
 
-       await test.step("Параметры: заполнить и применить", async () => {
+    await test.step("Параметры: заполнить и применить", async () => {
       const dialog = await openParameters(page);
       await fillParams(dialog);
       await applyParameters(dialog);

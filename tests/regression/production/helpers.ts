@@ -1,7 +1,13 @@
 // tests/regression/production/helpers.ts
 
-import { expect, type Locator, type Page } from "@playwright/test";
-import { byTestId, TEST_IDS, SELECTORS} from "./constants";
+import {
+  expect,
+  type Locator,
+  type Page,
+  type TestInfo,
+} from "@playwright/test";
+import fs from "fs";
+import { byTestId, TEST_IDS, SELECTORS } from "./constants";
 
 export const $ = (page: Page, testId: string) =>
   page.locator(byTestId(testId)).first();
@@ -78,4 +84,194 @@ export async function applyParameters(dialog: Locator) {
   await applyBtn.click();
 
   await expect(dialog).toBeHidden();
+}
+
+export type AdditionalServicesCarrier = {
+  carrierName: string;
+  logoAlt: string;
+  services: string[];
+};
+
+export type LtlAdditionalServicesCase = {
+  routeName: string;
+  url: string;
+  carriers: AdditionalServicesCarrier[];
+};
+
+export type LogoCase = {
+  name: string;
+  url: string;
+  expectedLogos: string[];
+};
+
+const SCROLL_STEP_PX = 1200;
+const SCROLL_PAUSE_MS = 500;
+const MAX_SCROLL_ATTEMPTS = 8;
+
+// На длинной выдаче часть карточек может появляться только после прокрутки.
+// Пробуем найти элемент сразу, а если не получилось — несколько раз скроллим вниз.
+export async function scrollUntilVisible(
+  page: Page,
+  locator: Locator,
+): Promise<boolean> {
+  let isVisible = await locator.isVisible().catch(() => false);
+
+  if (isVisible) {
+    return true;
+  }
+
+  for (let i = 0; i < MAX_SCROLL_ATTEMPTS; i++) {
+    await page.mouse.wheel(0, SCROLL_STEP_PX);
+    await page.waitForTimeout(SCROLL_PAUSE_MS);
+
+    isVisible = await locator.isVisible().catch(() => false);
+
+    if (isVisible) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+export async function openSearchAndRefreshIfNeeded(
+  page: Page,
+  url: string,
+): Promise<void> {
+  await page.goto(url, { waitUntil: "domcontentloaded" });
+
+  // Даём странице стартовый буфер после перехода по URL.
+  await page.waitForTimeout(4000);
+
+  const refreshButton = page
+    .locator('button[data-slot="button"]')
+    .filter({ hasText: /^Обновить$/ })
+    .last();
+
+  try {
+    // На части маршрутов после открытия сохраненного поиска нужно отдельно прожать "Обновить".
+    await refreshButton.waitFor({ state: "visible", timeout: 10000 });
+    await refreshButton.evaluate((el: HTMLButtonElement) => el.click());
+    await page.waitForTimeout(3000);
+  } catch {}
+
+  try {
+    // Если progressbar есть — ждём, пока загрузка закончится.
+    // Если progressbar не найден, просто продолжаем тест.
+    const progressbars = page.getByRole("progressbar");
+    const progressbarCount = await progressbars.count().catch(() => 0);
+
+    if (progressbarCount > 0) {
+      await progressbars.last().waitFor({ state: "hidden", timeout: 30000 });
+    }
+  } catch {}
+}
+
+export async function getOfferScope(
+  page: Page,
+  logoAlt: string,
+): Promise<Locator> {
+  const logo = page.locator(`img[alt="${logoAlt}"]:visible`).first();
+
+  await scrollUntilVisible(page, logo);
+  await expect(logo).toBeVisible({ timeout: 30000 });
+  await logo.click();
+
+  await expect(
+    page.getByRole("heading", { name: "Подробнее о предложении" }),
+  ).toBeVisible();
+
+  const dialogs = page.getByRole("dialog");
+  const dialogCount = await dialogs.count();
+
+  return dialogCount > 0 ? dialogs.nth(0) : page.locator("body");
+}
+
+export async function assertAdditionalServices(
+  scope: Locator,
+  services: string[],
+): Promise<void> {
+  await expect(
+    scope.getByRole("heading", { name: "Дополнительные услуги" }),
+  ).toBeVisible();
+
+  const missingServices: string[] = [];
+
+  for (const service of services) {
+    const isVisible = await scope
+      .getByText(service, { exact: true })
+      .isVisible()
+      .catch(() => false);
+
+    if (!isVisible) {
+      missingServices.push(service);
+    }
+  }
+
+  if (missingServices.length > 0) {
+    throw new Error(`Отсутствуют доп. услуги: ${missingServices.join(", ")}`);
+  }
+}
+
+export async function assertLogosVisible(
+  page: Page,
+  expectedLogos: string[],
+): Promise<void> {
+  const missingLogos: string[] = [];
+
+  for (const alt of expectedLogos) {
+    const logo = page.locator(`img[alt="${alt}"]:visible`).first();
+    const isVisible = await scrollUntilVisible(page, logo);
+
+    if (!isVisible) {
+      missingLogos.push(alt);
+    }
+  }
+
+  if (missingLogos.length > 0) {
+    throw new Error(
+      `В выдаче отсутствуют логотипы: ${missingLogos.join(", ")}`,
+    );
+  }
+}
+
+export async function attachFailedUrlOnFinalAttempt(
+  page: Page,
+  testInfo: TestInfo,
+): Promise<void> {
+  const configuredRetries =
+    typeof testInfo.project.retries === "number" ? testInfo.project.retries : 0;
+
+  const isFailed = testInfo.status !== testInfo.expectedStatus;
+  const isFinalAttempt = testInfo.retry === configuredRetries;
+
+  if (!isFailed || !isFinalAttempt) {
+    return;
+  }
+
+  const failedUrlPath = testInfo.outputPath("failed-url.txt");
+
+  const rawErrorMessage =
+    testInfo.errors
+      ?.map((error) => error.message)
+      .filter(Boolean)
+      .join("\n\n") || "Ошибка не найдена";
+
+  const cleanErrorMessage = rawErrorMessage
+    .replace(/\u001b\[[0-9;]*m/g, "")
+    .replace(/^(Error:\s*)+/i, "")
+    .trim();
+
+  fs.writeFileSync(
+    failedUrlPath,
+    `${testInfo.title} - FAILED\nURL: ${page.url()}\n\nError: ${cleanErrorMessage}\n`,
+    "utf-8",
+  );
+
+  // Прикладываем URL и текст ошибки только на последней неуспешной попытке,
+  // чтобы в артефактах не было лишнего шума от промежуточных retry.
+  await testInfo.attach("failed-url", {
+    path: failedUrlPath,
+    contentType: "text/plain",
+  });
 }
