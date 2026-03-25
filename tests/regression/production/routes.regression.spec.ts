@@ -1,6 +1,10 @@
 import { test, expect } from "@playwright/test";
 import fs from "fs";
-import { LTL_URL_2_200, LTL_URL_1_60 } from "./constants";
+import {
+  LTL_URL_2_200,
+  LTL_URL_1_60,
+  FTL_URL_20T_TENT_PROGRUZ_RUTRANS,
+} from "./constants";
 
 const routes = [
   { name: "LTL_2_200", url: LTL_URL_2_200 },
@@ -9,27 +13,26 @@ const routes = [
 
 for (const route of routes) {
   test.describe(`Additional services - ${route.name}`, () => {
-test.beforeEach(async ({ page }) => {
-  await page.goto(route.url, { waitUntil: "domcontentloaded" });
+    test.beforeEach(async ({ page }) => {
+      await page.goto(route.url, { waitUntil: "domcontentloaded" });
 
-  const refreshButton = page
-    .locator('button[data-slot="button"]')
-    .filter({ hasText: /^Обновить$/ })
-    .last();
+      const refreshButton = page
+        .locator('button[data-slot="button"]')
+        .filter({ hasText: /^Обновить$/ })
+        .last();
 
-  try {
-    await refreshButton.waitFor({ state: "visible", timeout: 10000 });
+      try {
+        await refreshButton.waitFor({ state: "visible", timeout: 10000 });
 
-    await refreshButton.evaluate((el: HTMLButtonElement) => el.click());
+        await refreshButton.evaluate((el: HTMLButtonElement) => el.click());
 
-    await page.waitForTimeout(3000);
-  } catch {
-    // если кнопки нет — продолжаем тест
-  }
+        await page.waitForTimeout(3000);
+      } catch {
+        // если кнопки нет — продолжаем тест
+      }
 
-  await page.waitForTimeout(21000);
-});
-
+      await page.waitForTimeout(21000);
+    });
 
     test.afterEach(async ({ page }, testInfo) => {
       const configuredRetries =
@@ -486,6 +489,36 @@ test.beforeEach(async ({ page }) => {
       if (missingServices.length > 0) {
         throw new Error(
           `Отсутствуют доп. услуги: ${missingServices.join(", ")}`,
+        );
+      }
+    });
+    test("FTL 20т Тент: отображаются нужные логотипы в выдаче", async ({
+      page,
+    }) => {
+      await page.goto(FTL_URL_20T_TENT_PROGRUZ_RUTRANS, {
+        waitUntil: "domcontentloaded",
+      });
+      await page.waitForTimeout(21000);
+
+      const expectedLogos = [
+       "Логотип ТК Прогруз",
+       "Логотип ТК РУТРАНС",
+      ];
+
+      const missingLogos: string[] = [];
+
+      for (const alt of expectedLogos) {
+        const logo = page.locator(`img[alt="${alt}"]`).nth(0);
+        const isVisible = await logo.isVisible().catch(() => false);
+
+        if (!isVisible) {
+          missingLogos.push(alt);
+        }
+      }
+
+      if (missingLogos.length > 0) {
+        throw new Error(
+          `В выдаче отсутствуют логотипы: ${missingLogos.join(", ")}`,
         );
       }
     });
