@@ -5,7 +5,6 @@ on:
   schedule:
     - cron: "0 */12 * * *" # каждые 3 часа (UTC)
 
-
 env:
   TEST_NAME: "Prod routes regression"
   LOG_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
