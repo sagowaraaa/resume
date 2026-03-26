@@ -22,7 +22,6 @@ test.beforeEach(async ({ context }) => {
   await context.route(
     /https?:\/\/(mc\.yandex\.(ru|com)|mc\.webvisor\.org)\//i,
     async (route) => {
-      console.log("Blocked:", route.request().url());
       await route.abort();
     },
   );
