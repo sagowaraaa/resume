@@ -22,6 +22,7 @@ test.beforeEach(async ({ context }) => {
   await context.route(
     /https?:\/\/(mc\.yandex\.(ru|com)|mc\.webvisor\.org)\//i,
     async (route) => {
+      console.log("Blocked:", route.request().url());
       await route.abort();
     },
   );
@@ -30,6 +31,9 @@ test.beforeEach(async ({ context }) => {
 const SCROLL_STEP_PX = 1200;
 const SCROLL_PAUSE_MS = 500;
 const MAX_SCROLL_ATTEMPTS = 8;
+
+const DECLARED_VALUE_MIN = 5000;
+const DECLARED_VALUE_MAX = 100000;
 
 // scroll для lazy
 async function scrollUntilVisible(
@@ -54,6 +58,14 @@ async function scrollUntilVisible(
   }
 
   return false;
+}
+
+function getRandomDeclaredValue(): number {
+  return (
+    Math.floor(
+      Math.random() * (DECLARED_VALUE_MAX - DECLARED_VALUE_MIN + 1),
+    ) + DECLARED_VALUE_MIN
+  );
 }
 
 type AdditionalServicesCarrier = {
@@ -268,9 +280,6 @@ const ltlAdditionalServicesCases: LtlAdditionalServicesCase[] = [
       },
     ],
   },
-
-  // Пример того, как будет добавляться отдельный маршрут с собственным набором перевозчиков.
-  // Если у маршрута Москва-Калининград есть уникальный ТК Сократ, он должен жить только здесь.
   {
     routeName: "LTL_2_200_MSK_KGD_GURJEVSK",
     url: LTL_URL_2_200_MSK_KGD_GURJEVSK,
@@ -412,6 +421,57 @@ async function openSearchAndRefreshIfNeeded(
   }
 }
 
+async function randomizeDeclaredValueAndApply(page: Page): Promise<number> {
+  const declaredValue = getRandomDeclaredValue();
+
+  const parametersTrigger = page.locator(
+    '[data-test-id="parameters-input-trigger"]',
+  );
+  await expect(parametersTrigger).toBeVisible({ timeout: 15000 });
+  await parametersTrigger.click();
+
+  const loadValueInput = page.locator(
+    '#load-value-input[placeholder="от 1000 до 100 000 000 ₽"]',
+  );
+  await expect(loadValueInput).toBeVisible({ timeout: 15000 });
+
+  await loadValueInput.click();
+  await loadValueInput.press(
+    process.platform === "darwin" ? "Meta+A" : "Control+A",
+  );
+  await loadValueInput.press("Backspace");
+  await loadValueInput.fill(String(declaredValue));
+
+  const applyButton = page.getByRole("button", {
+    name: "Применить",
+    exact: true,
+  });
+  await expect(applyButton).toBeVisible({ timeout: 10000 });
+  await applyButton.click();
+
+  const searchSubmitButton = page.locator(
+    '[data-test-id="search-submit-button"]',
+  );
+  await expect(searchSubmitButton).toBeVisible({ timeout: 10000 });
+  await searchSubmitButton.click();
+
+  try {
+    const progressbar = page.getByRole("progressbar").last();
+    await progressbar.waitFor({ state: "visible", timeout: 10000 });
+    await progressbar.waitFor({ state: "hidden", timeout: 30000 });
+  } catch {}
+
+  return declaredValue;
+}
+
+async function openSearchAndPrepareState(
+  page: Page,
+  url: string,
+): Promise<number> {
+  await openSearchAndRefreshIfNeeded(page, url);
+  return await randomizeDeclaredValueAndApply(page);
+}
+
 async function getOfferScope(page: Page, logoAlt: string): Promise<Locator> {
   const logo = page.locator(`img[alt="${logoAlt}"]:visible`).first();
 
@@ -521,7 +581,7 @@ test.describe("LTL additional services", () => {
       test(`${carrier.carrierName}: отображаются все дополнительные услуги [${routeCase.routeName}]`, async ({
         page,
       }) => {
-        await openSearchAndRefreshIfNeeded(page, routeCase.url);
+        await openSearchAndPrepareState(page, routeCase.url);
 
         const scope = await getOfferScope(page, carrier.logoAlt);
         await assertAdditionalServices(scope, carrier.services);
@@ -533,7 +593,7 @@ test.describe("LTL additional services", () => {
 test.describe("Search logos monitoring", () => {
   for (const logoCase of logoCases) {
     test(logoCase.name, async ({ page }) => {
-      await openSearchAndRefreshIfNeeded(page, logoCase.url);
+      await openSearchAndPrepareState(page, logoCase.url);
       await assertLogosVisible(page, logoCase.expectedLogos);
     });
   }
