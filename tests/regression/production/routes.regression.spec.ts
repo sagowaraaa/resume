@@ -30,7 +30,6 @@ test.beforeEach(async ({ context }) => {
 const SCROLL_STEP_PX = 1200;
 const SCROLL_PAUSE_MS = 500;
 const MAX_SCROLL_ATTEMPTS = 8;
-
 const DECLARED_VALUE_MIN = 5000;
 const DECLARED_VALUE_MAX = 100000;
 
