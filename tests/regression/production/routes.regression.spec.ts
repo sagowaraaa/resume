@@ -403,7 +403,7 @@ async function openSearchAndRefreshIfNeeded(
 
   try {
     // На части маршрутов после открытия сохраненного поиска нужно отдельно прожать "Обновить".
-    await refreshButton.waitFor({ state: "visible", timeout: 10000 });
+    await refreshButton.waitFor({ state: "visible", timeout: 2000 });
     await refreshButton.evaluate((el: HTMLButtonElement) => el.click());
     await page.waitForTimeout(3000);
   } catch {}
@@ -411,13 +411,13 @@ async function openSearchAndRefreshIfNeeded(
   try {
     const progressbar = page.getByRole("progressbar").last();
 
-    await progressbar.waitFor({ state: "visible", timeout: 10000 });
+    await progressbar.waitFor({ state: "visible", timeout: 2000 });
     await progressbar.waitFor({ state: "hidden", timeout: 30000 });
   } catch {
     // Если progressbar не появился или не удалось дождаться его состояния,
     // продолжаем тест без падения.
   }
-  await page.waitForTimeout(10000);
+  await page.waitForTimeout(3000);
 }
 
 async function randomizeDeclaredValueAndApply(page: Page): Promise<number> {
@@ -426,13 +426,13 @@ async function randomizeDeclaredValueAndApply(page: Page): Promise<number> {
   const parametersTrigger = page.locator(
     '[data-test-id="parameters-input-trigger"]',
   );
-  await expect(parametersTrigger).toBeVisible({ timeout: 15000 });
+  await expect(parametersTrigger).toBeVisible({ timeout: 2000 });
   await parametersTrigger.click();
 
   const loadValueInput = page.locator(
     '#load-value-input[placeholder="от 1000 до 100 000 000 ₽"]',
   );
-  await expect(loadValueInput).toBeVisible({ timeout: 15000 });
+  await expect(loadValueInput).toBeVisible({ timeout: 2000 });
 
   await loadValueInput.click();
   await loadValueInput.press(
@@ -445,18 +445,18 @@ async function randomizeDeclaredValueAndApply(page: Page): Promise<number> {
     name: "Применить",
     exact: true,
   });
-  await expect(applyButton).toBeVisible({ timeout: 10000 });
+  await expect(applyButton).toBeVisible({ timeout: 2000 });
   await applyButton.click();
 
   const searchSubmitButton = page.locator(
     '[data-test-id="search-submit-button"]',
   );
-  await expect(searchSubmitButton).toBeVisible({ timeout: 10000 });
+  await expect(searchSubmitButton).toBeVisible({ timeout: 2000 });
   await searchSubmitButton.click();
 
   try {
     const progressbar = page.getByRole("progressbar").last();
-    await progressbar.waitFor({ state: "visible", timeout: 10000 });
+    await progressbar.waitFor({ state: "visible", timeout: 2000 });
     await progressbar.waitFor({ state: "hidden", timeout: 30000 });
   } catch {}
 
@@ -475,7 +475,7 @@ async function getOfferScope(page: Page, logoAlt: string): Promise<Locator> {
   const logo = page.locator(`img[alt="${logoAlt}"]:visible`).first();
 
   await scrollUntilVisible(page, logo);
-  await expect(logo).toBeVisible({ timeout: 30000 });
+  await expect(logo).toBeVisible({ timeout: 3000 });
   await logo.click();
 
   await expect(
