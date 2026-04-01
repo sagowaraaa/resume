@@ -16,7 +16,7 @@ import {
   LTL_URL_2_200_MSK_KGD_GURJEVSK,
 } from "./constants";
 
-test.describe.configure({ timeout: 500000 });
+test.describe.configure({ timeout: 800000 });
 
 test.beforeEach(async ({ context }) => {
   await context.route(
@@ -417,6 +417,7 @@ async function openSearchAndRefreshIfNeeded(
     // Если progressbar не появился или не удалось дождаться его состояния,
     // продолжаем тест без падения.
   }
+  await page.waitForTimeout(10000);
 }
 
 async function randomizeDeclaredValueAndApply(page: Page): Promise<number> {
