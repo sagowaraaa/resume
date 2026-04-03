@@ -16,7 +16,7 @@ import {
   LTL_URL_2_200_MSK_KGD_GURJEVSK,
 } from "./constants";
 
-test.describe.configure({ timeout: 800000 });
+test.describe.configure({ timeout: 300000 });
 
 test.beforeEach(async ({ context }) => {
   await context.route(
