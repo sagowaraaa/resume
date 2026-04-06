@@ -3,7 +3,7 @@ name: 13. Prod routes regression
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 6,12 * * *" # 09:00 и 15:00 по МСК
+  - cron: "0 6 * * *" # 09:00 по МСК
 
 env:
   TEST_NAME: "Prod routes regression"
