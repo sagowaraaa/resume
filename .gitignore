@@ -12,3 +12,6 @@ allure-report
 sitespeed-desktop/
 sitespeed-mobile/
 sitespeed-reports/
+.playwright-cli/
+.claude/
+*.png

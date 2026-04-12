@@ -9,11 +9,13 @@ export const UI_TIMEOUT = 3500;
 export const TEST_IDS = {
   FROM_TRIGGER: "destination-input-from",
   TO_TRIGGER: "destination-input-to",
+  FILTER_GROUP_BY_DELIVERY_TRIGGER: "filter-group-byDelivery-trigger",
   FILTER_BY_DELIVERY_OT_D: "filter-byDelivery-ot_d",
   FILTER_BY_DELIVERY_DO_D: "filter-byDelivery-do_d",
 
   MOSCOW_SUGGESTION: "dadata-suggestion-0c5b2444-70a0-4932-980c-b4dc0d3f02b5",
   SPB_SUGGESTION: "dadata-suggestion-c2deb16a-0330-4f05-821f-1d09c93331e6",
+  NOVOSIBIRSK_SUGGESTION: "dadata-suggestion-8dea00e3-9aab-4d8e-887c-ef2aaa546456",
 
   PARAMETERS_TRIGGER: "parameters-input-trigger",
   PARAM_LENGTH: "load-params-length-input",
@@ -22,6 +24,8 @@ export const TEST_IDS = {
   PARAM_WEIGHT: "load-params-weight-input",
 
   SEARCH_SUBMIT_BUTTON: "search-submit-button",
+
+  AI_BUTTON: "primary-service-tabs-ai-button",
 
   QUOTE_CARD: "quote-card",
   OFFER_BUTTON: "offer-button",
@@ -38,6 +42,9 @@ export const TEST_IDS = {
   ORDER_SENDER_CONTACT_FIO_INPUT: "order-sender-contact-fio-input",
   ORDER_SENDER_CONTACT_PHONE_INPUT: "order-sender-contact-phone-input",
   ORDER_SENDER_CONTACT_EMAIL_INPUT: "order-sender-contact-email-input",
+
+  ORDER_SENDER_TERMINAL_INPUT: "order-sender-terminal-input",
+  ORDER_RECIPIENT_TERMINAL_INPUT: "order-recipient-terminal-input",
 
   ORDER_RECIPIENT_COMPANY_INPUT: "order-recipient-company-input",
   ORDER_RECIPIENT_ADDRESS_INPUT: "order-recipient-address-input",

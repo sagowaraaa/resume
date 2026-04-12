@@ -194,7 +194,36 @@ export async function pickSuggestionByFullText(page: Page, fullText: string) {
   await option.click({ force: true });
 }
 
+/** Если поле склада пустое — открывает выпадающий список и выбирает первый вариант. */
+export async function pickFirstTerminalIfEmpty(page: Page, terminalTestId: string) {
+  const input = page.locator(byTestId(terminalTestId)).first();
+  await expect(input).toBeVisible({ timeout: UI_TIMEOUT });
+
+  const currentValue = await input.inputValue().catch(() => "");
+  if (currentValue.trim()) return; // уже заполнено автоматически
+
+  await input.click({ force: true });
+  await page.waitForTimeout(1000);
+
+  // Варианты складов — кнопки внутри Radix-поповера
+  const firstOption = page.getByRole("option").first();
+  const firstBtn = page.getByRole("button").filter({ hasNotText: /продолжить|изменить|применить|отмена/i }).nth(1);
+
+  if (await firstOption.isVisible({ timeout: 2000 }).catch(() => false)) {
+    await firstOption.click({ force: true });
+  } else if (await firstBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+    await firstBtn.click({ force: true });
+  }
+}
+
+export async function pickFirstSuggestion(page: Page) {
+  const option = page.locator("span.font-medium.leading-4").first();
+  await expect(option).toBeVisible({ timeout: UI_TIMEOUT });
+  await option.click({ force: true });
+}
+
 export async function applyDeliveryFilters(page: Page) {
+  await clickByTestId(page, TEST_IDS.FILTER_GROUP_BY_DELIVERY_TRIGGER);
   await clickByTestId(page, TEST_IDS.FILTER_BY_DELIVERY_OT_D);
   await clickByTestId(page, TEST_IDS.FILTER_BY_DELIVERY_DO_D);
 }
@@ -283,6 +312,41 @@ export async function chooseOptionOne(page: Page) {
   const opt = page.locator(`#${IDS.OPTION_ONE}`).first();
   await expect(opt).toBeVisible({ timeout: UI_TIMEOUT });
   await opt.click({ force: true });
+}
+
+export async function openFirstQuoteDetails(page: Page) {
+  const card = page.locator(byTestId(TEST_IDS.QUOTE_CARD)).first();
+  await expect(card).toBeVisible({ timeout: 40000 });
+
+  const detailsBtn = card
+    .locator('[data-slot="button"]', { hasText: "Подробнее" })
+    .first();
+  await expect(detailsBtn).toBeVisible({ timeout: UI_TIMEOUT });
+  await detailsBtn.click({ force: true });
+}
+
+export async function applyDeliveryFiltersIfPresent(page: Page) {
+  try {
+    const trigger = page
+      .locator(byTestId(TEST_IDS.FILTER_GROUP_BY_DELIVERY_TRIGGER))
+      .first();
+    const isVisible = await trigger.isVisible({ timeout: 3000 }).catch(() => false);
+    if (!isVisible) return;
+
+    await trigger.click({ force: true });
+
+    const otd = page.locator(byTestId(TEST_IDS.FILTER_BY_DELIVERY_OT_D)).first();
+    if (await otd.isVisible({ timeout: 2000 }).catch(() => false)) {
+      await otd.click({ force: true });
+    }
+
+    const dod = page.locator(byTestId(TEST_IDS.FILTER_BY_DELIVERY_DO_D)).first();
+    if (await dod.isVisible({ timeout: 2000 }).catch(() => false)) {
+      await dod.click({ force: true });
+    }
+  } catch {
+    // фильтры доставки недоступны для данного типа сервиса
+  }
 }
 
 export async function submitOrder(page: Page) {
