@@ -235,6 +235,69 @@ export async function assertLogosVisible(
   }
 }
 
+export async function pickCityByTyping(
+  page: Page,
+  triggerTestId: string,
+  cityName: string,
+  suggestionTestId: string,
+): Promise<void> {
+  const trigger = page.locator(byTestId(triggerTestId)).first();
+  await expect(trigger).toBeVisible({ timeout: 5000 });
+  await trigger.click({ force: true });
+
+  const suggestion = page.locator(byTestId(suggestionTestId)).first();
+  const isVisible = await suggestion.isVisible({ timeout: 1500 }).catch(() => false);
+
+  if (!isVisible) {
+    await page.keyboard.type(cityName.substring(0, 3));
+    await expect(suggestion).toBeVisible({ timeout: 8000 });
+  }
+
+  await suggestion.click({ force: true });
+}
+
+export async function fillFtlParams(page: Page): Promise<void> {
+  const trigger = page.locator(byTestId(TEST_IDS.PARAMETERS_TRIGGER)).first();
+  await expect(trigger).toBeVisible({ timeout: 5000 });
+  await trigger.click({ force: true });
+
+  const dialog = page
+    .locator('[role="dialog"]')
+    .filter({ has: page.locator('[data-test-id="ftl-tab-by-vehicle"]') })
+    .first();
+  await expect(dialog).toBeVisible({ timeout: 5000 });
+
+  const capacityBtn = dialog.getByRole("button", { name: "20 тонн" }).first();
+  const isCapacityPressed = await capacityBtn
+    .evaluate((el) => el.getAttribute("aria-pressed") === "true")
+    .catch(() => false);
+  if (!isCapacityPressed) await capacityBtn.click();
+
+  const bodyBtn = dialog.getByRole("button", { name: "Тент" }).first();
+  const isBodyPressed = await bodyBtn
+    .evaluate((el) => el.getAttribute("aria-pressed") === "true")
+    .catch(() => false);
+  if (!isBodyPressed) await bodyBtn.click();
+
+  const applyBtn = dialog.getByRole("button", { name: /применить/i }).first();
+  await applyBtn.scrollIntoViewIfNeeded();
+  await applyBtn.click();
+  await expect(dialog).toBeHidden({ timeout: 5000 });
+}
+
+export async function waitForSearchResults(
+  page: Page,
+  urlPattern: RegExp,
+): Promise<void> {
+  await page.waitForURL(urlPattern, { timeout: 15000 });
+  try {
+    const progressbar = page.getByRole("progressbar").last();
+    await progressbar.waitFor({ state: "visible", timeout: 5000 });
+    await progressbar.waitFor({ state: "hidden", timeout: 30000 });
+  } catch {}
+  await page.waitForTimeout(2000);
+}
+
 export async function attachFailedUrlOnFinalAttempt(
   page: Page,
   testInfo: TestInfo,
