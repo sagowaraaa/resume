@@ -92,7 +92,7 @@ test.describe("OT.DO — Regression — Staging", () => {
   // ─── Главная страница ───────────────────────────────────────────────────────
 
   test.describe("Главная страница", () => {
-    test("заголовок и title корректны", async ({ page }) => {
+    test("TC-01 — заголовок и title корректны", async ({ page }) => {
       await page.goto(STAGING_URL, { waitUntil: "domcontentloaded" });
 
       await expect(page).toHaveTitle(/Калькулятор доставки грузов|OT\.DO/i);
@@ -101,7 +101,7 @@ test.describe("OT.DO — Regression — Staging", () => {
       ).toContainText("тарифы");
     });
 
-    test("cookie-баннер принимается и скрывается", async ({ page }) => {
+    test("TC-02 — cookie-баннер принимается и скрывается", async ({ page }) => {
       await page.goto(STAGING_URL, { waitUntil: "domcontentloaded" });
 
       const banner = page.locator("text=Мы используем файлы cookie").first();
@@ -115,7 +115,7 @@ test.describe("OT.DO — Regression — Staging", () => {
       }
     });
 
-    test("отображаются все вкладки сервисов", async ({ page }) => {
+    test("TC-03 — отображаются все вкладки сервисов", async ({ page }) => {
       await page.goto(STAGING_URL, { waitUntil: "domcontentloaded" });
       await page.waitForTimeout(1000);
 
@@ -136,14 +136,14 @@ test.describe("OT.DO — Regression — Staging", () => {
       ).toBeAttached({ timeout: 5000 });
     });
 
-    test("кнопка ИИ-поиск видна", async ({ page }) => {
+    test("TC-04 — кнопка ИИ-поиск видна", async ({ page }) => {
       await page.goto(STAGING_URL, { waitUntil: "domcontentloaded" });
       await expect(
         page.locator(byTestId(TEST_IDS.AI_BUTTON)).first(),
       ).toBeVisible({ timeout: 5000 });
     });
 
-    test("форма поиска содержит поля Откуда, Куда, Параметры и Найти", async ({
+    test("TC-05 — форма поиска содержит поля Откуда, Куда, Параметры и Найти", async ({
       page,
     }) => {
       await page.goto(STAGING_URL, { waitUntil: "domcontentloaded" });
@@ -162,7 +162,7 @@ test.describe("OT.DO — Regression — Staging", () => {
       ).toBeVisible();
     });
 
-    test("популярные направления и перевозчики присутствуют на странице", async ({
+    test("TC-06 — популярные направления и перевозчики присутствуют на странице", async ({
       page,
     }) => {
       await page.goto(STAGING_URL, { waitUntil: "domcontentloaded" });
@@ -185,7 +185,7 @@ test.describe("OT.DO — Regression — Staging", () => {
       await closeCookiesIfPresent(page);
     });
 
-    test("открывается, принимает значения и отражает итог", async ({
+    test("TC-07 — открывается, принимает значения и отражает итог", async ({
       page,
     }) => {
       const trigger = page
@@ -239,7 +239,7 @@ test.describe("OT.DO — Regression — Staging", () => {
       await closeCookiesIfPresent(page);
     });
 
-    test("TC-19 — поиск переходит на страницу результатов", async ({
+    test("TC-08 — поиск переходит на страницу результатов", async ({
       page,
     }) => {
       await test.step("Откуда: Москва", () =>
@@ -268,7 +268,7 @@ test.describe("OT.DO — Regression — Staging", () => {
       });
     });
 
-    test("страница результатов: заголовок, вкладки, карточки", async ({
+    test("TC-09 — страница результатов: заголовок, вкладки, карточки", async ({
       page,
     }) => {
       await selectCity(
@@ -304,7 +304,7 @@ test.describe("OT.DO — Regression — Staging", () => {
       ).toBeVisible({ timeout: 15000 });
     });
 
-    test("счётчики вкладок больше нуля", async ({ page }) => {
+    test("TC-10 — счётчики вкладок больше нуля", async ({ page }) => {
       await selectCity(
         page,
         TEST_IDS.FROM_TRIGGER,
@@ -333,7 +333,7 @@ test.describe("OT.DO — Regression — Staging", () => {
       expect(count).toBeGreaterThan(0);
     });
 
-    test("переключение на вкладку 'От склада до склада' фильтрует выдачу", async ({
+    test("TC-11 — переключение на вкладку 'От склада до склада' фильтрует выдачу", async ({
       page,
     }) => {
       await selectCity(
@@ -369,7 +369,7 @@ test.describe("OT.DO — Regression — Staging", () => {
       ).toBeVisible({ timeout: 10000 });
     });
 
-    test("breadcrumb присутствует на странице результатов", async ({
+    test("TC-12 — breadcrumb присутствует на странице результатов", async ({
       page,
     }) => {
       await selectCity(
@@ -394,7 +394,7 @@ test.describe("OT.DO — Regression — Staging", () => {
       await expect(breadcrumb).toContainText(/Главная|Результаты поиска/i);
     });
 
-    test("диалог 'Подробнее о предложении' открывается", async ({ page }) => {
+    test("TC-13 — диалог 'Подробнее о предложении' открывается", async ({ page }) => {
       await selectCity(
         page,
         TEST_IDS.FROM_TRIGGER,
@@ -610,8 +610,9 @@ test.describe("OT.DO — Regression — Staging", () => {
       await closeCookiesIfPresent(page);
     });
 
-    for (const route of LTL_ROUTES) {
-      test(`${route.from.name} → ${route.to.name}`, async ({ page }) => {
+    for (const [i, route] of LTL_ROUTES.entries()) {
+      const tcNum = String(14 + i).padStart(2, "0");
+      test(`TC-${tcNum} — ${route.from.name} → ${route.to.name}`, async ({ page }) => {
         await test.step("Откуда", () =>
           pickCity(page, TEST_IDS.FROM_TRIGGER, route.from));
 
@@ -648,8 +649,9 @@ test.describe("OT.DO — Regression — Staging", () => {
       await closeCookiesIfPresent(page);
     });
 
-    for (const route of FTL_ROUTES) {
-      test(`${route.from.name} → ${route.to.name}`, async ({ page }) => {
+    for (const [i, route] of FTL_ROUTES.entries()) {
+      const tcNum = String(19 + i).padStart(2, "0");
+      test(`TC-${tcNum} — ${route.from.name} → ${route.to.name}`, async ({ page }) => {
         await test.step("Откуда", () =>
           pickCity(page, TEST_IDS.FROM_TRIGGER, route.from));
 
@@ -797,7 +799,7 @@ test.describe("OT.DO — Regression — Staging", () => {
       });
     }
 
-    test("TC-45 — оформить заявку", async ({ page }) => {
+    test("TC-24 — LTL: оформить заявку", async ({ page }) => {
       await runSearchFlow(page);
 
       await test.step("Подробнее (экспресс на следующий день)", async () => {
@@ -809,7 +811,7 @@ test.describe("OT.DO — Regression — Staging", () => {
 
     // ─── TC-46: FTL — полный флоу с авторизацией ─────────────────────────────
 
-    test("TC-46 — FTL: выбор городов, параметры ТС, поиск, фильтры, подробнее, оформить заявку", async ({
+    test("TC-25 — FTL: выбор городов, параметры ТС, поиск, фильтры, подробнее, оформить заявку", async ({
       page,
     }) => {
       await test.step("Переход на страницу FTL", async () => {
@@ -866,7 +868,7 @@ test.describe("OT.DO — Regression — Staging", () => {
 
     // ─── TC-47: AIR — полный флоу с авторизацией ─────────────────────────────
 
-    test("TC-47 — AIR: выбор городов, параметры груза, поиск, фильтры, подробнее, оформить заявку", async ({
+    test("TC-26 — AIR: выбор городов, параметры груза, поиск, фильтры, подробнее, оформить заявку", async ({
       page,
     }) => {
       await test.step("Переход на страницу AIR", async () => {
@@ -998,7 +1000,7 @@ test.describe("OT.DO — Regression — Staging", () => {
 
     // ─── TC-48: CEP — полный флоу с авторизацией ─────────────────────────────
 
-    test("TC-48 — CEP: выбор городов, параметры коробки, поиск, подробнее, оформить заявку", async ({
+    test("TC-27 — CEP: выбор городов, параметры коробки, поиск, подробнее, оформить заявку", async ({
       page,
     }) => {
       await test.step("Переход на страницу CEP", async () => {
@@ -1264,7 +1266,7 @@ test.describe("OT.DO — Regression — Staging", () => {
 
     // ─── TC-49: подтвердить — Курьерская доставка ────────────────────────────
 
-    test("TC-49 — Operations: подтвердить заказ «Курьерская доставка»", async ({ page }) => {
+    test("TC-28 — Operations: подтвердить заказ «Курьерская доставка»", async ({ page }) => {
       await test.step("Открыть первый неподтверждённый «Создан» — Курьерская доставка", async () => {
         await openFirstUnconfirmedOrder(page, "Курьерская доставка");
       });
@@ -1276,7 +1278,7 @@ test.describe("OT.DO — Regression — Staging", () => {
 
     // ─── TC-50: подтвердить — Выделенный транспорт ───────────────────────────
 
-    test("TC-50 — Operations: подтвердить заказ «Выделенный транспорт»", async ({ page }) => {
+    test("TC-29 — Operations: подтвердить заказ «Выделенный транспорт»", async ({ page }) => {
       await test.step("Открыть первый неподтверждённый «Создан» — Выделенный транспорт", async () => {
         await openFirstUnconfirmedOrder(page, "Выделенный транспорт");
       });
@@ -1288,7 +1290,7 @@ test.describe("OT.DO — Regression — Staging", () => {
 
     // ─── TC-51: подтвердить — Сборный груз ───────────────────────────────────
 
-    test("TC-51 — Operations: подтвердить заказ «Сборный груз»", async ({ page }) => {
+    test("TC-30 — Operations: подтвердить заказ «Сборный груз»", async ({ page }) => {
       await test.step("Открыть первый неподтверждённый «Создан» — Сборный груз", async () => {
         await openFirstUnconfirmedOrder(page, "Сборный груз");
       });
@@ -1300,7 +1302,7 @@ test.describe("OT.DO — Regression — Staging", () => {
 
     // ─── TC-52: подтвердить — Авиаперевозки ──────────────────────────────────
 
-    test("TC-52 — Operations: подтвердить заказ «Авиаперевозки»", async ({ page }) => {
+    test("TC-31 — Operations: подтвердить заказ «Авиаперевозки»", async ({ page }) => {
       await test.step("Открыть первый неподтверждённый «Создан» — Авиаперевозки", async () => {
         await openFirstUnconfirmedOrder(page, "Авиаперевозки");
       });
@@ -1316,7 +1318,7 @@ test.describe("OT.DO — Regression — Staging", () => {
     // Старые «Сборный груз» и «Выделенный транспорт» «Нет» стабильно присутствуют
     // в базе (orders ~700-й серии, март 2026).
 
-    test("TC-53 — Operations: отменить 2 заказа (Выделенный транспорт + Сборный груз)", async ({ page }) => {
+    test("TC-32 — Operations: отменить 2 заказа (Выделенный транспорт + Сборный груз)", async ({ page }) => {
       await test.step("Перейти к старым неподтверждённым заказам", async () => {
         await goToOldOrdersForCancel(page);
       });
@@ -1461,7 +1463,7 @@ test.describe("OT.DO — Regression — Staging", () => {
 
     // ─── TC-54: Выделенный транспорт ─────────────────────────────────────────
 
-    test("TC-54 — Admin: полный цикл заказа «Выделенный транспорт»", async ({ page }) => {
+    test("TC-33 — Admin: полный цикл заказа «Выделенный транспорт»", async ({ page }) => {
       await test.step("Открыть первый «Ожидает» — Выделенный транспорт", async () => {
         await openFirstAdminOrder(page, "Выделенный транспорт");
       });
@@ -1493,7 +1495,7 @@ test.describe("OT.DO — Regression — Staging", () => {
 
     // ─── TC-55: Авиаперевозки ─────────────────────────────────────────────────
 
-    test("TC-55 — Admin: полный цикл заказа «Авиаперевозки»", async ({ page }) => {
+    test("TC-34 — Admin: полный цикл заказа «Авиаперевозки»", async ({ page }) => {
       await test.step("Открыть первый «Ожидает» — Авиаперевозки", async () => {
         await openFirstAdminOrder(page, "Авиаперевозки");
       });

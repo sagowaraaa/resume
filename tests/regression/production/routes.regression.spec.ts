@@ -19,8 +19,12 @@ import {
 test.describe.configure({ timeout: 300000 });
 
 test.beforeEach(async ({ context }) => {
+  // Помечаем все запросы как автотест — бэкенд может фильтровать их из аналитики и SEO-статистики.
+  await context.setExtraHTTPHeaders({ "X-Playwright-Test": "1" });
+
+  // Блокируем Яндекс Метрику и смежные трекеры.
   await context.route(
-    /https?:\/\/(mc\.yandex\.(ru|com)|mc\.webvisor\.org)\//i,
+    /https?:\/\/(mc\.yandex\.(ru|com)|mc\.webvisor\.org|an\.yandex\.ru|yandex\.ru\/clck)\//i,
     async (route) => {
       await route.abort();
     },
@@ -420,7 +424,7 @@ async function openSearchAndRefreshIfNeeded(
   await page.waitForTimeout(3000);
 }
 
-async function randomizeDeclaredValueAndApply(page: Page): Promise<number> {
+async function randomizeDeclaredValueAndApply(page: Page): Promise<void> {
   const declaredValue = getRandomDeclaredValue();
 
   const parametersTrigger = page.locator(
@@ -459,16 +463,14 @@ async function randomizeDeclaredValueAndApply(page: Page): Promise<number> {
     await progressbar.waitFor({ state: "visible", timeout: 2000 });
     await progressbar.waitFor({ state: "hidden", timeout: 30000 });
   } catch {}
-
-  return declaredValue;
 }
 
 async function openSearchAndPrepareState(
   page: Page,
   url: string,
-): Promise<number> {
+): Promise<void> {
   await openSearchAndRefreshIfNeeded(page, url);
-  return await randomizeDeclaredValueAndApply(page);
+  await randomizeDeclaredValueAndApply(page);
 }
 
 async function getOfferScope(page: Page, logoAlt: string): Promise<Locator> {
