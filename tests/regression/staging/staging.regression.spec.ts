@@ -80,7 +80,7 @@ async function waitForSearchResults(page: Page) {
 
 test.describe("OT.DO — Regression — Staging", () => {
   test.use({ viewport: { width: 1920, height: 1080 } });
-  test.describe.configure({ timeout: 120000 });
+  test.describe.configure({ mode: "serial", timeout: 120000 });
 
   test.beforeEach(async ({ context }) => {
     await context.route(
@@ -993,6 +993,533 @@ test.describe("OT.DO — Regression — Staging", () => {
         await expect(
           page.getByText("Заказ успешно оформлен!"),
         ).toBeVisible({ timeout: 20000 });
+      });
+    });
+
+    // ─── TC-48: CEP — полный флоу с авторизацией ─────────────────────────────
+
+    test("TC-48 — CEP: выбор городов, параметры коробки, поиск, подробнее, оформить заявку", async ({
+      page,
+    }) => {
+      await test.step("Переход на страницу CEP", async () => {
+        await page.goto(`${STAGING_URL}cep`, { waitUntil: "domcontentloaded" });
+        await page.waitForTimeout(1500);
+      });
+
+      await test.step("Откуда: Москва", async () => {
+        await selectCity(
+          page,
+          TEST_IDS.FROM_TRIGGER,
+          TEST_IDS.MOSCOW_SUGGESTION,
+          "Москва",
+        );
+      });
+
+      await test.step("Куда: Санкт-Петербург", async () => {
+        await selectCity(
+          page,
+          TEST_IDS.TO_TRIGGER,
+          TEST_IDS.SPB_SUGGESTION,
+          "Санкт-Петербург",
+        );
+      });
+
+      await test.step("Параметры коробки (30×20×20 см, 5 кг)", async () => {
+        const trigger = page.locator(byTestId(TEST_IDS.PARAMETERS_TRIGGER)).first();
+        await expect(trigger).toBeVisible({ timeout: UI_TIMEOUT });
+        await trigger.click({ force: true });
+
+        // Ждём диалог курьерки по заголовку (всегда присутствует, вне зависимости от таба)
+        const cepDialog = page
+          .locator('[role="dialog"]')
+          .filter({ hasText: "Курьерская доставка" })
+          .first();
+        await expect(cepDialog).toBeVisible({ timeout: 8000 });
+
+        // Кликаем вкладку «Коробка» безусловно — она всегда есть в диалоге
+        await cepDialog.getByRole("tab", { name: "Коробка" }).click();
+
+        // Поля появляются после переключения таба — ждём первое из них
+        const lengthInput = cepDialog.locator(byTestId(TEST_IDS.CEP_PARAMS_LENGTH));
+        await expect(lengthInput).toBeVisible({ timeout: UI_TIMEOUT });
+
+        await lengthInput.fill("30");
+        await cepDialog.locator(byTestId(TEST_IDS.CEP_PARAMS_WIDTH)).fill("20");
+        await cepDialog.locator(byTestId(TEST_IDS.CEP_PARAMS_HEIGHT)).fill("20");
+        await cepDialog.locator(byTestId(TEST_IDS.CEP_PARAMS_WEIGHT)).fill("5");
+
+        const applyBtn = cepDialog.getByRole("button", { name: /применить/i }).first();
+        await applyBtn.scrollIntoViewIfNeeded();
+        await applyBtn.click();
+        await expect(cepDialog).toBeHidden({ timeout: UI_TIMEOUT });
+
+        // Триггер должен отражать введённые параметры
+        await expect(trigger).toContainText("5 кг");
+      });
+
+      await test.step("Найти + дождаться результатов", async () => {
+        await submitSearch(page);
+        await page.waitForURL(/\/cep\/search\//, { timeout: 15000 });
+        try {
+          const progressbar = page.getByRole("progressbar").last();
+          await progressbar.waitFor({ state: "visible", timeout: 5000 });
+          await progressbar.waitFor({ state: "hidden", timeout: 30000 });
+        } catch {
+          // progressbar не появился — продолжаем
+        }
+        await page.waitForTimeout(2000);
+      });
+
+      await test.step("Дождаться карточки тарифа", async () => {
+        await expect(
+          page.locator(byTestId(TEST_IDS.QUOTE_CARD)).first(),
+        ).toBeVisible({ timeout: 40000 });
+      });
+
+      await test.step("Подробнее о первом предложении", async () => {
+        await openFirstQuoteDetails(page);
+      });
+
+      const fio = randomFioTwoWords();
+
+      await test.step("Оформить заявку", async () => {
+        await startOrder(page);
+        await page.waitForURL(/\/cep\/order\//, { timeout: 15000 });
+        await page.waitForTimeout(3000);
+      });
+
+      await test.step("Шаг 1 — Отправитель (адрес «от двери»)", async () => {
+        await fillSenderInn(page, "9719074745");
+        await page.waitForTimeout(5500);
+
+        await pickCompanyByText(page, 'ООО "ОТИДО"');
+        await page.waitForTimeout(5500);
+
+        await fillSenderAddressQuery(page, "Револ");
+        await page.waitForTimeout(5500);
+
+        await pickSuggestionByFullText(page, "г Москва, пл Революции");
+        await page.waitForTimeout(5500);
+
+        await pickTomorrow(page);
+        await page.waitForTimeout(5500);
+
+        await fillSenderContacts(page, fio, "9965227112", "azat@ot.do");
+        await page.waitForTimeout(5500);
+
+        await continueFromStep1(page);
+        await page.waitForTimeout(5500);
+      });
+
+      await test.step("Шаг 2 — Получатель (адрес «до двери»)", async () => {
+        await fillRecipientAddressQuery(page, "Невский");
+        await page.waitForTimeout(5500);
+
+        await pickFirstSuggestion(page);
+        await page.waitForTimeout(5500);
+
+        await fillRecipientRequisites(
+          page,
+          'ООО "ОТИДО"',
+          fio,
+          "9965227112",
+          "azat@ot.do",
+        );
+        await page.waitForTimeout(5500);
+
+        await continueFromStep2(page);
+        await page.waitForTimeout(5500);
+      });
+
+      await test.step("Шаг 3 — Заказчик и отправка", async () => {
+        await page
+          .getByRole("radio", { name: /Отправитель является заказчиком/i })
+          .first()
+          .click({ force: true });
+        await page.waitForTimeout(1000);
+
+        await submitOrder(page);
+
+        await expect(
+          page.getByText("Заказ успешно оформлен!"),
+        ).toBeVisible({ timeout: 20000 });
+      });
+    });
+  });
+
+  // ─── Operations Portal — обработка заказов ───────────────────────────────
+
+  const OPERATIONS_URL = "https://staging.operations.otdo.net";
+  const OPERATIONS_EMAIL = "admin@carrier.com";
+  const OPERATIONS_PASSWORD = "v4N8yeW4Ky4SAtg";
+
+  async function loginToOperations(page: Page) {
+    await page.goto(`${OPERATIONS_URL}/login`, { waitUntil: "domcontentloaded" });
+    await page.getByRole("textbox", { name: "Email" }).fill(OPERATIONS_EMAIL);
+    await page.locator('input[type="password"]').fill(OPERATIONS_PASSWORD);
+    await page.getByRole("button", { name: "Войти" }).click();
+    await page.waitForURL(/\/order/, { timeout: 15000 });
+  }
+
+  async function goToOrdersList(page: Page) {
+    await page.goto(`${OPERATIONS_URL}/order?pageSize=200&currentPage=1`, {
+      waitUntil: "domcontentloaded",
+    });
+    // Ждём появления таблицы заказов
+    await expect(page.getByRole("table").first()).toBeVisible({ timeout: 10000 });
+  }
+
+  /** Загружает старые заказы (сортировка по дате создания ASC, 3-я страница).
+   *  Используется в TC-53: старые неподтверждённые заказы не затрагиваются TC-49–52,
+   *  которые подтверждают только свежесозданные заказы. */
+  async function goToOldOrdersForCancel(page: Page) {
+    // sorts[0][field]=createdAt&sorts[0][direction]=asc — от старых к новым
+    await page.goto(
+      `${OPERATIONS_URL}/order?pageSize=50&currentPage=3&sorts%5B0%5D%5Bfield%5D=createdAt&sorts%5B0%5D%5Bdirection%5D=asc`,
+      { waitUntil: "domcontentloaded" },
+    );
+    await expect(page.getByRole("table").first()).toBeVisible({ timeout: 10000 });
+  }
+
+  /** Находит первую неподтверждённую строку («Нет») в статусе «Создан» —
+   *  только для таких заказов доступен пункт «Подтвердить» в меню «Действия». */
+  async function openFirstUnconfirmedOrder(page: Page, loadType: string): Promise<string> {
+    const row = page
+      .getByRole("row")
+      .filter({ hasText: loadType })
+      .filter({ hasText: "Создан" })
+      .filter({ hasText: "Нет" })
+      .first();
+
+    await expect(row).toBeVisible({ timeout: 10000 });
+    await row.click();
+    await page.waitForURL(/\/order\/show\//, { timeout: 10000 });
+    return page.url();
+  }
+
+  /** Находит первую строку в статусе «Создан» (любую, в т.ч. уже подтверждённую) —
+   *  пункт «Отменить» доступен для всех «Создан»-заказов. */
+  async function openFirstCreatedOrder(page: Page, loadType: string): Promise<string> {
+    const row = page
+      .getByRole("row")
+      .filter({ hasText: loadType })
+      .filter({ hasText: "Создан" })
+      .first();
+
+    await expect(row).toBeVisible({ timeout: 10000 });
+    await row.click();
+    await page.waitForURL(/\/order\/show\//, { timeout: 10000 });
+    return page.url();
+  }
+
+  /** Нажимает «Действия» → «Подтвердить», подтверждает диалог,
+   *  проверяет что заказ перешёл в статус «Подтверждён». */
+  async function confirmCurrentOrder(page: Page) {
+    await page.getByRole("button", { name: "Действия" }).click();
+    const confirmItem = page.getByRole("menuitem", { name: "Подтвердить" });
+    await expect(confirmItem).toBeVisible({ timeout: 5000 });
+    await confirmItem.click();
+
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toBeVisible({ timeout: 5000 });
+    await dialog.getByRole("button", { name: "Подтвердить" }).click();
+
+    // Статус «Подтвержден» появляется в шапке заказа
+    await expect(
+      page.getByText("Подтвержден", { exact: true }).first(),
+    ).toBeVisible({ timeout: 10000 });
+  }
+
+  /** Нажимает «Действия» → «Отменить», подтверждает диалог,
+   *  проверяет что заказ перешёл в статус «Отменён». */
+  async function cancelCurrentOrder(page: Page) {
+    await page.getByRole("button", { name: "Действия" }).click();
+    const cancelItem = page.getByRole("menuitem", { name: "Отменить" });
+    await expect(cancelItem).toBeVisible({ timeout: 5000 });
+    await cancelItem.click();
+
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toBeVisible({ timeout: 5000 });
+    await dialog.getByRole("button", { name: "Отменить" }).click();
+
+    // Статус «Отменен» появляется в шапке заказа
+    await expect(
+      page.getByText("Отменен").first(),
+    ).toBeVisible({ timeout: 10000 });
+  }
+
+  test.describe("Operations Portal — обработка заказов", () => {
+    test.use({ viewport: { width: 1920, height: 1080 } });
+    // Тесты меняют состояние данных — выполняем строго последовательно
+    test.describe.configure({ mode: "serial", timeout: 120000 });
+
+    test.beforeEach(async ({ context, page }) => {
+      await context.route(
+        /https?:\/\/(mc\.yandex\.(ru|com)|mc\.webvisor\.org)\//i,
+        async (route) => route.abort(),
+      );
+      await loginToOperations(page);
+      await goToOrdersList(page);
+    });
+
+    // ─── TC-49: подтвердить — Курьерская доставка ────────────────────────────
+
+    test("TC-49 — Operations: подтвердить заказ «Курьерская доставка»", async ({ page }) => {
+      await test.step("Открыть первый неподтверждённый «Создан» — Курьерская доставка", async () => {
+        await openFirstUnconfirmedOrder(page, "Курьерская доставка");
+      });
+
+      await test.step("Подтвердить заказ через меню «Действия»", async () => {
+        await confirmCurrentOrder(page);
+      });
+    });
+
+    // ─── TC-50: подтвердить — Выделенный транспорт ───────────────────────────
+
+    test("TC-50 — Operations: подтвердить заказ «Выделенный транспорт»", async ({ page }) => {
+      await test.step("Открыть первый неподтверждённый «Создан» — Выделенный транспорт", async () => {
+        await openFirstUnconfirmedOrder(page, "Выделенный транспорт");
+      });
+
+      await test.step("Подтвердить заказ через меню «Действия»", async () => {
+        await confirmCurrentOrder(page);
+      });
+    });
+
+    // ─── TC-51: подтвердить — Сборный груз ───────────────────────────────────
+
+    test("TC-51 — Operations: подтвердить заказ «Сборный груз»", async ({ page }) => {
+      await test.step("Открыть первый неподтверждённый «Создан» — Сборный груз", async () => {
+        await openFirstUnconfirmedOrder(page, "Сборный груз");
+      });
+
+      await test.step("Подтвердить заказ через меню «Действия»", async () => {
+        await confirmCurrentOrder(page);
+      });
+    });
+
+    // ─── TC-52: подтвердить — Авиаперевозки ──────────────────────────────────
+
+    test("TC-52 — Operations: подтвердить заказ «Авиаперевозки»", async ({ page }) => {
+      await test.step("Открыть первый неподтверждённый «Создан» — Авиаперевозки", async () => {
+        await openFirstUnconfirmedOrder(page, "Авиаперевозки");
+      });
+
+      await test.step("Подтвердить заказ через меню «Действия»", async () => {
+        await confirmCurrentOrder(page);
+      });
+    });
+
+    // ─── TC-53: отменить 2 заказа ────────────────────────────────────────────
+    // Используем старые заказы (старше текущего прогона), чтобы не конфликтовать
+    // с TC-49–52, которые подтверждают только свежесозданные заказы.
+    // Старые «Сборный груз» и «Выделенный транспорт» «Нет» стабильно присутствуют
+    // в базе (orders ~700-й серии, март 2026).
+
+    test("TC-53 — Operations: отменить 2 заказа (Выделенный транспорт + Сборный груз)", async ({ page }) => {
+      await test.step("Перейти к старым неподтверждённым заказам", async () => {
+        await goToOldOrdersForCancel(page);
+      });
+
+      await test.step("Отменить 1-й заказ — Выделенный транспорт (старый)", async () => {
+        await openFirstUnconfirmedOrder(page, "Выделенный транспорт");
+        await cancelCurrentOrder(page);
+      });
+
+      await test.step("Вернуться к старым заказам", async () => {
+        await goToOldOrdersForCancel(page);
+      });
+
+      await test.step("Отменить 2-й заказ — Сборный груз (старый)", async () => {
+        await openFirstUnconfirmedOrder(page, "Сборный груз");
+        await cancelCurrentOrder(page);
+      });
+    });
+  });
+
+  // ─── Admin Portal — полный цикл обработки заказа ─────────────────────────
+
+  const ADMIN_URL = "https://staging.admin.otdo.net";
+  const ADMIN_EMAIL = "admin@carrier.com";
+  const ADMIN_PASSWORD = "v4N8yeW4Ky4SAtg";
+
+  async function loginToAdmin(page: Page) {
+    await page.goto(`${ADMIN_URL}/`, { waitUntil: "domcontentloaded" });
+    await page.getByRole("textbox", { name: "Введите почту" }).fill(ADMIN_EMAIL);
+    await page.getByRole("textbox", { name: "Введите пароль" }).fill(ADMIN_PASSWORD);
+    await page.getByRole("button", { name: "Войти в систему" }).click();
+    await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  }
+
+  async function openFirstAdminOrder(page: Page, loadType: string): Promise<string> {
+    await page.goto(`${ADMIN_URL}/order`, { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("table").first()).toBeVisible({ timeout: 10000 });
+
+    const row = page
+      .getByRole("row")
+      .filter({ hasText: loadType })
+      .filter({ hasText: "Ожидает" })
+      .first();
+
+    await expect(row).toBeVisible({ timeout: 10000 });
+    await row.click();
+    await page.waitForURL(/\/order\/show\//, { timeout: 10000 });
+    return page.url();
+  }
+
+  async function acceptOrder(page: Page) {
+    const btn = page.getByRole("button", { name: "Принять в обработку" });
+    await expect(btn).toBeVisible({ timeout: UI_TIMEOUT });
+    await btn.click();
+    await expect(
+      page.getByRole("button", { name: "Оформить заказ" }),
+    ).toBeVisible({ timeout: 10000 });
+  }
+
+  async function placeOrder(page: Page) {
+    await page.getByRole("button", { name: "Оформить заказ" }).click();
+
+    // Читаем сумму «Итого» из диалога оформления
+    const totalSpan = page.locator(".flex.justify-between.pt-2 span:last-child");
+    await expect(totalSpan).toBeVisible({ timeout: 5000 });
+    const totalText = (await totalSpan.textContent()) ?? "";
+    const amount = totalText.replace(/\D/g, "");
+
+    await page.locator('input[name="realCost"]').fill(amount);
+    await page.getByRole("button", { name: "Подтвердить оформления" }).click();
+
+    await expect(
+      page.getByRole("button", { name: "Начать исполнение заказа" }),
+    ).toBeVisible({ timeout: 10000 });
+  }
+
+  async function startExecution(page: Page) {
+    await page.getByRole("button", { name: "Начать исполнение заказа" }).click();
+    await expect(
+      page.getByRole("button", { name: "+ Добавить промежуточный статус" }),
+    ).toBeVisible({ timeout: 10000 });
+  }
+
+  /** Добавляет промежуточный статус.
+   *  Если withDate=true — кликает кнопку даты и выбирает сегодня.
+   *  Нажимает кнопку с иконкой «галочка» (lucide-check). */
+  async function addIntermediateStatus(page: Page, statusText: string, withDate: boolean) {
+    await page.getByRole("button", { name: "+ Добавить промежуточный статус" }).click();
+
+    const statusInput = page.getByRole("textbox", { name: "Введите статус" });
+    await expect(statusInput).toBeVisible({ timeout: UI_TIMEOUT });
+    await statusInput.fill(statusText);
+
+    if (withDate) {
+      // Кнопка даты показывает «дд.мм.гг» когда не выбрана
+      const dateBtn = page.getByRole("button", { name: "дд.мм.гг" });
+      await expect(dateBtn).toBeVisible({ timeout: UI_TIMEOUT });
+      await dateBtn.click();
+
+      // В календаре выбираем первую доступную (не disabled) дату
+      const calendar = page.getByRole("dialog");
+      await expect(calendar).toBeVisible({ timeout: 5000 });
+      const todayBtn = calendar
+        .getByRole("button")
+        .filter({ hasNot: page.locator("[disabled]") })
+        .filter({ hasNotText: /следующий|предыдущий|next|prev/i })
+        .first();
+      await expect(todayBtn).toBeVisible({ timeout: 3000 });
+      await todayBtn.click();
+      await expect(calendar).toBeHidden({ timeout: 3000 }).catch(() => {});
+    }
+
+    // Кликаем кнопку «галочка» (svg с классом lucide-check) — глобальный поиск
+    const checkBtn = page.locator("button").filter({
+      has: page.locator("svg.lucide-check"),
+    });
+    await expect(checkBtn).toBeEnabled({ timeout: UI_TIMEOUT });
+    await checkBtn.click();
+
+    // Убеждаемся, что статус появился в списке
+    await expect(page.getByText(statusText, { exact: true }).first()).toBeVisible({
+      timeout: 5000,
+    });
+  }
+
+  async function finishExecution(page: Page) {
+    await page.getByRole("button", { name: "Завершить исполнение заказа" }).click();
+    await expect(page.getByText("Выполнен").first()).toBeVisible({ timeout: 10000 });
+  }
+
+  test.describe("Admin Portal — полный цикл заказа", () => {
+    test.use({ viewport: { width: 1920, height: 1080 } });
+    test.describe.configure({ mode: "serial", timeout: 180000 });
+
+    test.beforeEach(async ({ context, page }) => {
+      await context.route(
+        /https?:\/\/(mc\.yandex\.(ru|com)|mc\.webvisor\.org)\//i,
+        async (route) => route.abort(),
+      );
+      await loginToAdmin(page);
+    });
+
+    // ─── TC-54: Выделенный транспорт ─────────────────────────────────────────
+
+    test("TC-54 — Admin: полный цикл заказа «Выделенный транспорт»", async ({ page }) => {
+      await test.step("Открыть первый «Ожидает» — Выделенный транспорт", async () => {
+        await openFirstAdminOrder(page, "Выделенный транспорт");
+      });
+
+      await test.step("Принять в обработку", async () => {
+        await acceptOrder(page);
+      });
+
+      await test.step("Оформить заказ (сумма = Итого)", async () => {
+        await placeOrder(page);
+      });
+
+      await test.step("Начать исполнение заказа", async () => {
+        await startExecution(page);
+      });
+
+      await test.step("Промежуточный статус: autotest1", async () => {
+        await addIntermediateStatus(page, "autotest1", false);
+      });
+
+      await test.step("Промежуточный статус: autotest2 с датой", async () => {
+        await addIntermediateStatus(page, "autotest2", true);
+      });
+
+      await test.step("Завершить исполнение заказа", async () => {
+        await finishExecution(page);
+      });
+    });
+
+    // ─── TC-55: Авиаперевозки ─────────────────────────────────────────────────
+
+    test("TC-55 — Admin: полный цикл заказа «Авиаперевозки»", async ({ page }) => {
+      await test.step("Открыть первый «Ожидает» — Авиаперевозки", async () => {
+        await openFirstAdminOrder(page, "Авиаперевозки");
+      });
+
+      await test.step("Принять в обработку", async () => {
+        await acceptOrder(page);
+      });
+
+      await test.step("Оформить заказ (сумма = Итого)", async () => {
+        await placeOrder(page);
+      });
+
+      await test.step("Начать исполнение заказа", async () => {
+        await startExecution(page);
+      });
+
+      await test.step("Промежуточный статус: autotest1", async () => {
+        await addIntermediateStatus(page, "autotest1", false);
+      });
+
+      await test.step("Промежуточный статус: autotest2 с датой", async () => {
+        await addIntermediateStatus(page, "autotest2", true);
+      });
+
+      await test.step("Завершить исполнение заказа", async () => {
+        await finishExecution(page);
       });
     });
   });

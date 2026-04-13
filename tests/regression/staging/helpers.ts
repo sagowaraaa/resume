@@ -37,16 +37,30 @@ export async function selectCity(
   await clickByTestId(page, triggerTestId);
 
   const suggestion = byId(page, suggestionTestId);
-  if (await suggestion.isVisible().catch(() => false)) {
+
+  // Ждём подсказку по data-test-id с нормальным таймаутом (быстрый список городов)
+  if (await suggestion.isVisible({ timeout: 4000 }).catch(() => false)) {
     await suggestion.click({ force: true });
     return;
   }
 
+  // Подсказка не появилась — вводим текст, чтобы вызвать автокомплит
+  await page.keyboard.type(fallbackText.substring(0, 4), { delay: 40 });
+
+  // Ещё раз ждём data-test-id подсказку
+  if (await suggestion.isVisible({ timeout: 6000 }).catch(() => false)) {
+    await suggestion.click({ force: true });
+    return;
+  }
+
+  // Крайний fallback: любая кнопка/элемент с нужным текстом в выпадающем списке
   const option = page
-    .locator("span.font-medium.leading-4", { hasText: fallbackText })
+    .locator('[role="dialog"] button, [role="listbox"] [role="option"]')
+    .filter({ hasText: fallbackText })
+    .or(page.locator("span.font-medium.leading-4", { hasText: fallbackText }))
     .first();
 
-  await expect(option).toBeVisible({ timeout: UI_TIMEOUT });
+  await expect(option).toBeVisible({ timeout: 6000 });
   await option.click({ force: true });
 }
 

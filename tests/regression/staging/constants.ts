@@ -54,6 +54,12 @@ export const TEST_IDS = {
   ORDER_STEP_1_CONTINUE_BUTTON: "order-step-1-continue-button",
   ORDER_STEP_2_CONTINUE_BUTTON: "order-step-2-continue-button",
   ORDER_SUBMIT_BUTTON: "order-submit-button",
+
+  // CEP (курьерские услуги) — параметры груза
+  CEP_PARAMS_LENGTH: "cep-params-length-input",
+  CEP_PARAMS_WIDTH: "cep-params-width-input",
+  CEP_PARAMS_HEIGHT: "cep-params-height-input",
+  CEP_PARAMS_WEIGHT: "cep-params-weight-input",
 } as const;
 
 export const SELECTORS = {
