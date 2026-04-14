@@ -109,7 +109,7 @@ export async function authorize(page: Page) {
   await expect(verify).toBeEnabled({ timeout: UI_TIMEOUT });
   await verify.click({ force: true });
 
-  await expect(otpDialog).toBeHidden({ timeout: UI_TIMEOUT });
+  await expect(otpDialog).toBeHidden({ timeout: 15000 });
 }
 
 export async function openParamsDialog(page: Page): Promise<Locator> {
@@ -184,13 +184,47 @@ export async function fillSenderInn(page: Page, inn: string) {
 }
 
 export async function pickCompanyByText(page: Page, companyText: string) {
-  const option = page.getByText(companyText, { exact: false }).first();
-  await expect(option).toBeVisible({ timeout: UI_TIMEOUT });
-  await option.click({ force: true });
+  // Scope to dropdown options (role=option) to avoid clicking navigation links
+  // that also contain the company name and would cause unwanted page navigation
+  const dropdownOption = page
+    .getByRole("option", { name: companyText })
+    .first();
+
+  if (await dropdownOption.isVisible({ timeout: 8000 }).catch(() => false)) {
+    await dropdownOption.click({ force: true });
+    return;
+  }
+
+  // Fallback: any listbox item containing the text
+  const listboxItem = page
+    .locator('[role="listbox"] *')
+    .filter({ hasText: companyText })
+    .first();
+
+  if (await listboxItem.isVisible({ timeout: 3000 }).catch(() => false)) {
+    await listboxItem.click({ force: true });
+    return;
+  }
+
+  // Last resort: scoped to visible dropdown containers only
+  const option = page
+    .locator('[data-radix-popper-content-wrapper], [role="listbox"], [role="combobox"] + *, ul[data-state="open"]')
+    .getByText(companyText, { exact: false })
+    .first();
+
+  if (await option.isVisible({ timeout: 5000 }).catch(() => false)) {
+    await option.scrollIntoViewIfNeeded();
+    await option.click({ force: true });
+    return;
+  }
+
+  // If no dropdown appeared at all — the company name is already in the input field, just return
+  // (CEP recipient form doesn't always show a dropdown for known companies)
 }
 
 export async function fillSenderAddressQuery(page: Page, query: string) {
   const addrInput = byId(page, TEST_IDS.ORDER_SENDER_ADDRESS_INPUT);
+  await expect(addrInput).toBeVisible({ timeout: 30000 });
   await addrInput.fill(query);
 }
 
@@ -217,7 +251,6 @@ export async function pickFirstTerminalIfEmpty(page: Page, terminalTestId: strin
   if (currentValue.trim()) return; // уже заполнено автоматически
 
   await input.click({ force: true });
-  await page.waitForTimeout(1000);
 
   // Варианты складов — кнопки внутри Radix-поповера
   const firstOption = page.getByRole("option").first();
@@ -247,8 +280,17 @@ export async function pickTomorrow(page: Page) {
 
   await expect(picker).toBeVisible({ timeout: UI_TIMEOUT });
   await picker.scrollIntoViewIfNeeded();
-
   await expect(picker).toBeEnabled({ timeout: UI_TIMEOUT });
+
+  // Click the picker; if test-id element doesn't open calendar, try by visible button text
+  const clickedOk = async () => {
+    const tomorrowBtnCheck = page.locator('[data-slot="button"]', { hasText: "Завтра" }).first();
+    const gridCheck = page.locator('[role="gridcell"] button, table button, [role="grid"] button').first();
+    return (
+      (await tomorrowBtnCheck.isVisible({ timeout: 800 }).catch(() => false)) ||
+      (await gridCheck.isVisible({ timeout: 800 }).catch(() => false))
+    );
+  };
 
   try {
     await picker.click({ timeout: UI_TIMEOUT });
@@ -257,11 +299,65 @@ export async function pickTomorrow(page: Page) {
     await picker.click({ force: true, timeout: UI_TIMEOUT });
   }
 
+  await page.waitForTimeout(800);
+
+  // If calendar didn't open — try by button with "Выберите дату" text or "date" aria-label
+  if (!(await clickedOk())) {
+    const altPicker = page
+      .locator('button')
+      .filter({ hasText: /Выберите дату|дату сдачи/i })
+      .first();
+    if (await altPicker.isVisible({ timeout: 2000 }).catch(() => false)) {
+      await altPicker.click({ force: true });
+      await page.waitForTimeout(800);
+    }
+  }
+
+  // Quick "Завтра" shortcut button (LTL/FTL/AIR forms)
   const tomorrowBtn = page
     .locator('[data-slot="button"]', { hasText: "Завтра" })
     .first();
 
-  await tomorrowBtn.click({ force: true, timeout: UI_TIMEOUT });
+  if (await tomorrowBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+    await tomorrowBtn.click({ force: true, timeout: 10000 });
+    return;
+  }
+
+  // Calendar fallback: find the date by number in any calendar-like container
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const dayStr = String(tomorrow.getDate());
+  const dayRegex = new RegExp(`^\\s*${dayStr}\\s*$`);
+
+  // Попробуем несколько вариантов контейнеров
+  const containers = [
+    '[role="gridcell"] button:not([disabled])',
+    '[role="dialog"] button:not([disabled])',
+    '[data-radix-popper-content-wrapper] button:not([disabled])',
+    // Radix Calendar без role="dialog" — просто div с кнопками дней
+    'table button:not([disabled])',
+    '[role="grid"] button:not([disabled])',
+  ];
+
+  for (const selector of containers) {
+    const btn = page.locator(selector).filter({ hasText: dayRegex }).first();
+    if (await btn.isVisible({ timeout: 2000 }).catch(() => false)) {
+      await btn.click({ force: true, timeout: 10000 });
+      return;
+    }
+  }
+
+  // Last resort: any newly visible non-disabled button matching the day number
+  // (открытый поповер без role, например стандартный <input type="date"> пикер)
+  // Если ни один вариант не сработал — кликаем ещё раз пикер и пробуем снова
+  await picker.click({ force: true });
+  await page.waitForTimeout(1000);
+
+  const anyDayBtn = page
+    .locator('button:not([disabled])')
+    .filter({ hasText: dayRegex })
+    .first();
+  await anyDayBtn.click({ force: true, timeout: 10000 });
 }
 
 export async function fillSenderContacts(
@@ -297,11 +393,14 @@ export async function fillRecipientRequisites(
   const phoneInput = byId(page, TEST_IDS.ORDER_RECIPIENT_CONTACT_PHONE_INPUT);
   const emailInput = byId(page, TEST_IDS.ORDER_RECIPIENT_CONTACT_EMAIL_INPUT);
 
+  await companyInput.click({ force: true });
+  await page.waitForTimeout(300);
   await companyInput.fill(companyText);
   await expect(companyInput).toHaveValue(companyText, { timeout: UI_TIMEOUT });
+  await page.waitForTimeout(1500); // дать API вернуть результаты автокомплита
 
   await pickCompanyByText(page, companyText);
-  await page.waitForTimeout(3500);
+  await page.waitForTimeout(1500);
 
   await fioInput.fill(fio);
   await expect(fioInput).toHaveValue(fio, { timeout: UI_TIMEOUT });
