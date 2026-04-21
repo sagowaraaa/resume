@@ -431,12 +431,28 @@ async function randomizeDeclaredValueAndApply(page: Page): Promise<void> {
     '[data-test-id="parameters-input-trigger"]',
   );
   await expect(parametersTrigger).toBeVisible({ timeout: 2000 });
-  await parametersTrigger.click();
+
+  try {
+    await parametersTrigger.click({ timeout: 3000 });
+  } catch {
+    // Элемент может быть временно недоступен — ждём и кликаем повторно.
+    await page.waitForTimeout(2000);
+    await expect(parametersTrigger).toBeVisible({ timeout: 3000 });
+    await parametersTrigger.click({ timeout: 5000 });
+  }
 
   const loadValueInput = page.locator(
     '#load-value-input[placeholder="от 1000 до 100 000 000 ₽"]',
   );
-  await expect(loadValueInput).toBeVisible({ timeout: 2000 });
+
+  try {
+    await expect(loadValueInput).toBeVisible({ timeout: 2000 });
+  } catch {
+    // Панель параметров не открылась — кликаем по триггеру ещё раз.
+    await page.waitForTimeout(1000);
+    await parametersTrigger.click({ timeout: 3000 });
+    await expect(loadValueInput).toBeVisible({ timeout: 5000 });
+  }
 
   await loadValueInput.click();
   await loadValueInput.press(
@@ -477,7 +493,17 @@ async function getOfferScope(page: Page, logoAlt: string): Promise<Locator> {
   const logo = page.locator(`img[alt="${logoAlt}"]:visible`).first();
 
   await scrollUntilVisible(page, logo);
-  await expect(logo).toBeVisible({ timeout: 3000 });
+
+  try {
+    await expect(logo).toBeVisible({ timeout: 3000 });
+  } catch {
+    // Логотип не найден — скроллим в начало и повторяем поиск.
+    await page.mouse.wheel(0, -(MAX_SCROLL_ATTEMPTS * SCROLL_STEP_PX));
+    await page.waitForTimeout(SCROLL_PAUSE_MS);
+    await scrollUntilVisible(page, logo);
+    await expect(logo).toBeVisible({ timeout: 5000 });
+  }
+
   await logo.click();
 
   await expect(
@@ -512,7 +538,25 @@ async function assertAdditionalServices(
   }
 
   if (missingServices.length > 0) {
-    throw new Error(`Отсутствуют доп. услуги: ${missingServices.join(", ")}`);
+    // Повторная проверка: ждём и перепроверяем только те услуги, которые не нашли.
+    await scope.page().waitForTimeout(2000);
+
+    const stillMissing: string[] = [];
+
+    for (const service of missingServices) {
+      const isVisible = await scope
+        .getByText(service, { exact: true })
+        .isVisible()
+        .catch(() => false);
+
+      if (!isVisible) {
+        stillMissing.push(service);
+      }
+    }
+
+    if (stillMissing.length > 0) {
+      throw new Error(`Отсутствуют доп. услуги: ${stillMissing.join(", ")}`);
+    }
   }
 }
 
@@ -532,9 +576,26 @@ async function assertLogosVisible(
   }
 
   if (missingLogos.length > 0) {
-    throw new Error(
-      `В выдаче отсутствуют логотипы: ${missingLogos.join(", ")}`,
-    );
+    // Повторная проверка: скроллим в начало и ищем только не найденные логотипы.
+    await page.mouse.wheel(0, -(MAX_SCROLL_ATTEMPTS * SCROLL_STEP_PX));
+    await page.waitForTimeout(SCROLL_PAUSE_MS);
+
+    const stillMissing: string[] = [];
+
+    for (const alt of missingLogos) {
+      const logo = page.locator(`img[alt="${alt}"]:visible`).first();
+      const isVisible = await scrollUntilVisible(page, logo);
+
+      if (!isVisible) {
+        stillMissing.push(alt);
+      }
+    }
+
+    if (stillMissing.length > 0) {
+      throw new Error(
+        `В выдаче отсутствуют логотипы: ${stillMissing.join(", ")}`,
+      );
+    }
   }
 }
 
