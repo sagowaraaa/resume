@@ -424,8 +424,21 @@ async function openSearchAndRefreshIfNeeded(
   await page.waitForTimeout(3000);
 }
 
+async function dismissModalIfOpen(page: Page): Promise<void> {
+  const overlay = page.locator(
+    '[data-state="open"][aria-describedby="dialog-overlay"]',
+  );
+  try {
+    await overlay.waitFor({ state: "visible", timeout: 1000 });
+    await page.keyboard.press("Escape");
+    await overlay.waitFor({ state: "hidden", timeout: 3000 });
+  } catch {}
+}
+
 async function randomizeDeclaredValueAndApply(page: Page): Promise<void> {
   const declaredValue = getRandomDeclaredValue();
+
+  await dismissModalIfOpen(page);
 
   const parametersTrigger = page.locator(
     '[data-test-id="parameters-input-trigger"]',
@@ -435,7 +448,7 @@ async function randomizeDeclaredValueAndApply(page: Page): Promise<void> {
   try {
     await parametersTrigger.click({ timeout: 3000 });
   } catch {
-    // Элемент может быть временно недоступен — ждём и кликаем повторно.
+    await dismissModalIfOpen(page);
     await page.waitForTimeout(2000);
     await expect(parametersTrigger).toBeVisible({ timeout: 3000 });
     await parametersTrigger.click({ timeout: 5000 });
